@@ -1,3 +1,4 @@
+import AppKit
 import AudioCore
 import SwiftUI
 
@@ -41,6 +42,9 @@ struct EditorView: View {
                 ContentUnavailableView("No output device", systemImage: "speaker.slash")
             }
         }
+        .toolbarBackground(.windowBackground, for: .windowToolbar)
+        .background(Color(nsColor: .windowBackgroundColor))
+        .background { OpaqueWindowFix().allowsHitTesting(false) }
     }
 
     private func detail(_ device: OutputDevice, _ profile: Binding<DeviceProfile>) -> some View {
@@ -60,15 +64,21 @@ struct EditorView: View {
             }
 
             CurveView(controller: controller, profile: profile, selection: $selectedBand)
-                .background(.background.secondary)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.separator))
+                .padding(8)
+                .glassPlate(cornerRadius: 20)
                 .help("Double-click to add a band")
 
             BandBar(profile: profile, selection: $selectedBand)
-            Divider()
-            VolumeRow(controller: controller)
-            levels(profile)
+                .padding(12)
+                .glassPlate()
+
+            VStack(alignment: .leading, spacing: 14) {
+                VolumeRow(controller: controller)
+                levels(profile)
+            }
+            .padding(12)
+            .glassPlate()
+
             if device.isOra { subwoofer(profile) }
         }
         .padding(20)
@@ -144,9 +154,18 @@ private struct BandBar: View {
                 ForEach(Array(profile.bands.enumerated()), id: \.element.id) { i, band in
                     let isSelected = band.id == selection
                     Button { selection = band.id } label: {
-                        Text("\(i + 1)").foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+                        let title = Text("\(i + 1)")
+                            .foregroundStyle(isSelected ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                        if isSelected {
+                            title.glassCapsule(tint: .accentColor)
+                        } else {
+                            title
+                        }
                     }
-                    .fontWeight(isSelected ? .bold : .regular)
+                    .buttonStyle(.plain)
+                    .fontWeight(isSelected ? .semibold : .regular)
                     .accessibilityLabel("Band \(i + 1)")
                     .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
@@ -156,6 +175,9 @@ private struct BandBar: View {
                     selection = band.id
                 }
                 .disabled(profile.bands.count >= EQSettings.maxBands)
+                .labelStyle(.iconOnly)
+                .glassButton()
+                .help("Add band")
             }
             HStack(spacing: 16) {
                 if let index, profile.bands.indices.contains(index) {

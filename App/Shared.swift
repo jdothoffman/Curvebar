@@ -1,3 +1,4 @@
+import AppKit
 import AudioCore
 import SwiftUI
 
@@ -71,6 +72,7 @@ struct PresetMenu: View {
             }
         }
         .accessibilityLabel("Preset: \(label)")
+        .glassButton()
         .alert("Save preset", isPresented: $isNaming) {
             TextField("Name", text: $newName)
             Button("Save") { controller.savePreset(named: trimmedName) }
@@ -166,6 +168,80 @@ private struct StatusLabelStyle: LabelStyle {
         HStack(spacing: 5) {
             configuration.icon.font(.system(size: 7)).foregroundStyle(color)
             configuration.title.foregroundStyle(.secondary)
+        }
+    }
+}
+
+extension View {
+    /// Glass lens on macOS 26 and later. The window behind it stays opaque.
+    @ViewBuilder
+    func glassPlate(cornerRadius: CGFloat = 16, tint: Color? = nil) -> some View {
+        if #available(macOS 26, *) {
+            lens(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous), tint: tint, interactive: false)
+        } else {
+            let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            background(tint?.opacity(0.16) ?? Color.primary.opacity(0.05), in: shape)
+                .overlay { shape.strokeBorder(Color.primary.opacity(0.08), lineWidth: 1) }
+        }
+    }
+
+    @ViewBuilder
+    func glassCapsule(tint: Color) -> some View {
+        if #available(macOS 26, *) {
+            lens(Capsule(), tint: tint, interactive: true)
+        } else {
+            background(tint.opacity(0.18), in: Capsule())
+        }
+    }
+
+    @ViewBuilder
+    func glassButton(prominent: Bool = false) -> some View {
+        if #available(macOS 26, *) {
+            if prominent {
+                buttonStyle(.glassProminent)
+            } else {
+                buttonStyle(.glass)
+            }
+        } else if prominent {
+            buttonStyle(.borderedProminent)
+        } else {
+            buttonStyle(.bordered)
+        }
+    }
+
+    @available(macOS 26, *)
+    private func lens<S: Shape>(_ shape: S, tint: Color?, interactive: Bool) -> some View {
+        var glass = Glass.regular
+        if let tint { glass = glass.tint(tint) }
+        if interactive { glass = glass.interactive() }
+        return glassEffect(glass, in: shape)
+    }
+}
+
+/// Keeps the window solid. Glass is for controls, not for seeing the desktop through the app.
+struct OpaqueWindowFix: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { Anchor() }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+
+    private final class Anchor: NSView {
+        private var didPin = false
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            didPin = false
+            pin()
+        }
+
+        private func pin() {
+            guard !didPin, let window else { return }
+            didPin = true
+            window.isOpaque = true
+            window.backgroundColor = .windowBackgroundColor
+            let roots = [window.contentView].compactMap { $0 } + (window.contentView?.subviews ?? [])
+            for case let effect as NSVisualEffectView in roots {
+                effect.blendingMode = .withinWindow
+                effect.material = .windowBackground
+            }
         }
     }
 }

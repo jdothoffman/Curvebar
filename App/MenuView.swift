@@ -1,3 +1,4 @@
+import AppKit
 import AudioCore
 import SwiftUI
 
@@ -17,8 +18,8 @@ struct MenuView: View {
                 VolumeRow(controller: controller)
                 CurveView(controller: controller, profile: profile)
                     .frame(height: 80)
-                    .background(.primary.opacity(0.04))
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .padding(4)
+                    .glassPlate(cornerRadius: 12)
                 HStack {
                     Text("Preset")
                     Spacer()
@@ -47,12 +48,17 @@ struct MenuView: View {
                     openWindow(id: "editor")
                     NSApp.activate()
                 }
+                .glassButton(prominent: true)
                 Spacer()
                 Button("Quit") { NSApp.terminate(nil) }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.secondary)
             }
         }
         .padding(14)
         .frame(width: 300)
+        .background(Color(nsColor: .windowBackgroundColor))
+        .background { OpaqueWindowFix().allowsHitTesting(false) }
     }
 }
 
@@ -73,11 +79,24 @@ private struct DeviceRow: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 5)
             .contentShape(Rectangle())
-            .background(.primary.opacity(isHovered ? 0.08 : 0), in: RoundedRectangle(cornerRadius: 6))
+            .deviceChrome(isCurrent: isCurrent, isHovered: isHovered)
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
         .help(device.detail)
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func deviceChrome(isCurrent: Bool, isHovered: Bool) -> some View {
+        if isCurrent {
+            glassPlate(cornerRadius: 8, tint: .accentColor)
+        } else if isHovered {
+            background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        } else {
+            self
+        }
     }
 }
