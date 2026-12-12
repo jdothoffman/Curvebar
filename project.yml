@@ -1,0 +1,57 @@
+# Source of truth for AudioOS.xcodeproj. After editing, run `xcodegen`.
+name: AudioOS
+options:
+  deploymentTarget:
+    macOS: "14.4"
+  createIntermediateGroups: true
+fileGroups: [docs, project.yml]
+packages:
+  Core:
+    path: Core
+configFiles:
+  Debug: Signing.xcconfig
+  Release: Signing.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_HARDENED_RUNTIME: true
+targets:
+  AudioOS:
+    type: application
+    platform: macOS
+    sources: [App]
+    dependencies:
+      - package: Core
+        product: AudioCore
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: AudioOS
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.music
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        ITSAppUsesNonExemptEncryption: false
+        NSAudioCaptureUsageDescription: AudioOS equalizes the sound your Mac plays. Audio is processed live on this Mac and never recorded or sent anywhere.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.audioos.AudioOS
+        CODE_SIGN_ENTITLEMENTS: App/AudioOS.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+schemes:
+  AudioOS:
+    build:
+      targets:
+        AudioOS: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - package: Core/AudioCoreTests
+    archive:
+      config: Release

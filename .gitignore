@@ -1,0 +1,12 @@
+.build/
+.swiftpm/
+.DS_Store
+DerivedData/
+*.xcuserstate
+build/
+xcuserdata/
+*.xcarchive
+
+# Local only
+Signing.local.xcconfig
+docs/APP_STORE.md

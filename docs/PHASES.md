@@ -1,0 +1,108 @@
+# AudioOS: phase plan and progress
+
+A native macOS menu-bar equalizer. It captures system audio with a Core Audio process tap, applies a
+curve stored for the current output device, and plays the result to that device. Built first for the
+Kanto Ora over USB-C.
+
+`[x]` done and checked · `[~]` built, not checked on the real thing · `[ ]` not started
+
+| Phase | What | Status |
+|---|---|---|
+| 0 | Project scaffold | Done |
+| 1 | Output devices, follow the default | Done, except a physical plug/unplug |
+| 2 | System tap and EQ engine | Done |
+| 3 | Per-device profiles and presets | Done |
+| 4 | Menu bar, editor, spectrum | Done, needs hands-on use |
+| 5 | Ora over USB: validate and tune | **Next. Needs the USB-C cable** |
+| 6 | App Store release | Project ready, account steps open |
+| 7 | Ora over Bluetooth | Waits for 5 |
+| 8 | Custom C DSP | Only if a trigger below is hit |
+
+Last updated 2026-12-12. All live checks ran on macOS 27.0.1 with the Ora on **Bluetooth**.
+
+## Working on it
+
+Put your team ID in `Signing.local.xcconfig` (see `Signing.xcconfig`), open `AudioOS.xcodeproj` and run. `project.yml` generates the project, so change settings there and run
+`xcodegen`.
+
+```bash
+cd Core && swift test                     # no audio hardware needed
+cd Core && swift test --sanitize=thread   # after touching anything the audio thread shares
+```
+
+Launch argument `-profileFolder DevTest` keeps real profiles out of the way. In Debug builds,
+`-startProcessing YES` switches the EQ on at launch.
+
+| Where | What |
+|---|---|
+| `App/` | SwiftUI: menu-bar panel, editor window, curve and spectrum |
+| `Core/Sources/AudioCore/` | Devices, tap and aggregate device, EQ, profiles, controller |
+| `Core/Sources/RenderCore/` | The audio callback. C only: no allocation, locks or Swift |
+
+## Phase 0: scaffold
+- [x] Xcode project with a Swift package for the core
+- [x] Tests that run without audio hardware
+
+## Phase 1: devices
+- [x] List outputs; follow default-device and sample-rate changes
+- [x] Choosing a device in the app makes it the system default, so the app and macOS never disagree
+- [x] Tell the Ora's USB and Bluetooth connections apart
+- [~] Plugging and unplugging a device while running
+
+## Phase 2: engine
+- [x] Global tap that excludes this app, joined with the output in a private aggregate device
+- [x] `AVAudioUnitEQ` (12 bands plus 2 for loudness), then Apple's peak limiter
+- [x] Gain of ±12 dB, balance, loudness
+- [x] Survives device switches. Live: 4,958 callbacks, 0 missed, then restarted on the new device
+- [x] Quitting or crashing gives the original sound back
+- [~] Rebuild after sleep, and after the audio service restarts
+
+Decisions worth keeping:
+- **The original stays audible until the tap delivers real sound.** A tap without permission returns
+  silence, so muting first could leave the Mac mute.
+- **EQ off means no tap at all**, so there is no added latency or CPU.
+- **The Mac can still idle sleep.** An open audio stream normally prevents that.
+- **The callback was C from the start.** `AVAudioUnitEQ` still does the filtering.
+
+## Phase 3: profiles
+- [x] One profile per Core Audio device UID, saved as JSON
+- [x] A USB device moved to another port keeps its profile. Its UID contains the port, so the model is
+      matched as well
+- [x] Built-in and user presets
+- [x] Ten music presets: Hip-Hop, R&B, Electronic, Pop, Rock, Hard Rock, Metal, Jazz, Classical, Acoustic.
+      Each lowers its gain to make room for its boosts
+- [ ] Adjust the music presets by ear on the Ora
+- [x] Ora over USB starts with its own curve switched on. Everything else starts flat and off
+
+## Phase 4: interface
+- [x] Menu-bar panel and editor window
+- [x] Mac volume and mute for the current device, in step with the volume keys. Separate from Gain, which
+      feeds the EQ. Devices with no Mac volume (most displays) say to use their own control
+- [x] Live spectrum, stopped when its window is hidden. CPU about 6% with the editor open, 0.5% closed
+- [x] Drawn curve within 0.5 dB of what `AVAudioUnitEQ` outputs, for every filter type, at 44.1, 48 and 96 kHz
+- [~] Dragging, typing, presets and VoiceOver, by hand
+
+## Phase 5: Ora over USB
+- [ ] Check whether the Ora offers a Mac volume over USB. It does over Bluetooth
+- [ ] Confirm the app recognizes it. The USB name is a guess: it looks for "Ora" or "Kanto"
+- [ ] 44.1, 48 and 96 kHz (set in Audio MIDI Setup)
+- [ ] Unplug while playing, replug, and try another port
+- [ ] An hour of playback with 0 missed slices. The count is logged when the engine stops
+- [ ] Tune the preset by ear or with a measurement mic. Today it is a cautious guess from the published
+      70 Hz–22 kHz range: high pass at 55 Hz, +2.5 dB shelf at 130 Hz, −1.5 dB at 220 Hz
+- [ ] With a sub: confirm the toggle and its note match what you hear. The speaker filters itself at
+      100 Hz, so the app switches its own high pass off
+
+## Phase 6: App Store
+Project setup is done: sandbox, privacy manifest, icon, archive scheme. Account steps and an older-macOS test
+are open.
+
+## Phase 7: Ora over Bluetooth
+Already has its own profile, flat and off.
+- [ ] Tune it separately
+- [ ] Check video sync, since the tap adds to Bluetooth's own delay
+
+## Phase 8: custom C DSP
+`AVAudioUnitEQ` covers everything so far. Replace it inside `RenderSlice` in `Renderer.m` if one of
+these comes up: more than 12 bands, headphone-style correction (FIR), or a limiter that needs tuning.
+The curve tests can then hold the new filters to the same response.

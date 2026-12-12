@@ -1,0 +1,219 @@
+import AudioCore
+import SwiftUI
+
+struct EditorView: View {
+    @Bindable var controller: AudioController
+    @State private var selectedBand: EQBand.ID?
+
+    var body: some View {
+        NavigationSplitView {
+            List(selection: Binding(
+                get: { controller.current?.uid },
+                set: { uid in
+                    if let device = controller.devices.first(where: { $0.uid == uid }) { controller.select(device) }
+                })
+            ) {
+                Section("Output") {
+                    ForEach(controller.devices) { device in
+                        Label {
+                            VStack(alignment: .leading) {
+                                Text(device.name)
+                                Text(device.detail).font(.caption).foregroundStyle(.secondary)
+                            }
+                        } icon: {
+                            Image(systemName: device.symbol)
+                        }
+                        .padding(.vertical, 2)
+                    }
+                }
+            }
+            .navigationSplitViewColumnWidth(min: 200, ideal: 230)
+        } detail: {
+            if let device = controller.current, let profile = Binding($controller.profile) {
+                if device.canProcess {
+                    detail(device, profile)
+                } else {
+                    ContentUnavailableView(
+                        "Aggregate devices can’t be equalized", systemImage: device.symbol,
+                        description: Text("Choose one of the devices it combines instead."))
+                }
+            } else {
+                ContentUnavailableView("No output device", systemImage: "speaker.slash")
+            }
+        }
+    }
+
+    private func detail(_ device: OutputDevice, _ profile: Binding<DeviceProfile>) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(device.name).font(.title2.bold())
+                    if controller.status == .off {
+                        Text("EQ is off for this device").font(.callout).foregroundStyle(.secondary)
+                    } else {
+                        StatusView(controller: controller)
+                    }
+                }
+                Spacer()
+                PresetMenu(controller: controller, profile: profile).fixedSize()
+                Toggle("EQ", isOn: profile.isEnabled).toggleStyle(.switch)
+            }
+
+            CurveView(controller: controller, profile: profile, selection: $selectedBand)
+                .background(.background.secondary)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.separator))
+                .help("Double-click to add a band")
+
+            BandBar(profile: profile, selection: $selectedBand)
+            Divider()
+            VolumeRow(controller: controller)
+            levels(profile)
+            if device.isOra { subwoofer(profile) }
+        }
+        .padding(20)
+        .navigationTitle("AudioOS")
+        .onChange(of: device.uid, initial: true) { selectedBand = profile.wrappedValue.bands.first?.id }
+    }
+
+    private func levels(_ profile: Binding<DeviceProfile>) -> some View {
+        HStack(spacing: 24) {
+            LevelSlider("Gain", value: profile.gain, in: EQSettings.gainRange, text: decibels(profile.wrappedValue.gain))
+                .help("Adjusts the level going into the EQ. Above 0 dB it adds volume beyond 100%; a limiter prevents clipping")
+            LevelSlider("Loudness", value: profile.loudness, in: 0...1, text: profile.wrappedValue.loudness.formatted(.percent.precision(.fractionLength(0))))
+                .help("Lifts bass and treble for quiet listening")
+            LevelSlider("Balance", value: profile.balance, in: -1...1, text: balanceText(profile.wrappedValue.balance))
+        }
+    }
+
+    private func balanceText(_ balance: Double) -> String {
+        let percent = Int((abs(balance) * 100).rounded())
+        return percent == 0 ? "Center" : "\(percent)% \(balance < 0 ? "left" : "right")"
+    }
+
+    private func subwoofer(_ profile: Binding<DeviceProfile>) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Toggle("Subwoofer connected to the Ora", isOn: profile.hasSubwoofer)
+            if profile.wrappedValue.hasSubwoofer {
+                Text("The Ora filters itself at 100 Hz, so bands below that now shape the sub. High-pass bands are off so the sub gets its full range.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+private struct LevelSlider: View {
+    let title: String
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    let text: String
+
+    init(_ title: String, value: Binding<Double>, in range: ClosedRange<Double>, text: String) {
+        self.title = title
+        _value = value
+        self.range = range
+        self.text = text
+    }
+
+    var body: some View {
+        VStack(spacing: 4) {
+            HStack {
+                Text(title)
+                Spacer()
+                Text(text).monospacedDigit().foregroundStyle(.secondary)
+            }
+            .font(.callout)
+            // Snaps to the middle or the end, where these controls do nothing.
+            Slider(value: Binding(get: { value }, set: { value = abs($0) < (range.upperBound - range.lowerBound) / 60 ? 0 : $0 }), in: range)
+                .accessibilityLabel(title)
+                .accessibilityValue(text)
+        }
+    }
+}
+
+/// Band chips plus the numbers for the selected one.
+private struct BandBar: View {
+    @Binding var profile: DeviceProfile
+    @Binding var selection: EQBand.ID?
+
+    private var index: Int? { profile.bands.firstIndex { $0.id == selection } }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                ForEach(Array(profile.bands.enumerated()), id: \.element.id) { i, band in
+                    let isSelected = band.id == selection
+                    Button { selection = band.id } label: {
+                        Text("\(i + 1)").foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+                    }
+                    .fontWeight(isSelected ? .bold : .regular)
+                    .accessibilityLabel("Band \(i + 1)")
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                }
+                Button("Add band", systemImage: "plus") {
+                    let band = EQBand(.peak, 1_000)
+                    profile.bands.append(band)
+                    selection = band.id
+                }
+                .disabled(profile.bands.count >= EQSettings.maxBands)
+            }
+            HStack(spacing: 16) {
+                if let index, profile.bands.indices.contains(index) {
+                    editor($profile.bands[index])
+                    Spacer()
+                    Button("Delete band", systemImage: "trash", role: .destructive) {
+                        profile.bands.remove(at: index)
+                        selection = profile.bands.isEmpty ? nil : profile.bands[min(index, profile.bands.count - 1)].id
+                    }
+                    .labelStyle(.iconOnly)
+                    .help("Delete band")
+                } else {
+                    Text(profile.bands.isEmpty ? "Flat. Double-click the graph to add a band." : "Select a band to edit it.")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .frame(height: 28)
+        }
+    }
+
+    @ViewBuilder private func editor(_ band: Binding<EQBand>) -> some View {
+        Toggle("On", isOn: band.isOn).toggleStyle(.checkbox)
+        Picker("Type", selection: band.kind) {
+            ForEach(EQBand.Kind.allCases, id: \.self) { Text($0.label).tag($0) }
+        }
+        .labelsHidden()
+        .fixedSize()
+        NumberField(title: "Frequency", unit: "Hz", value: band.frequency, range: EQBand.frequencyRange, digits: 0)
+        if band.wrappedValue.kind.hasGain {
+            NumberField(title: "Gain", unit: "dB", value: band.gain, range: EQBand.gainRange, digits: 1)
+        }
+        if band.wrappedValue.kind.hasBandwidth {
+            NumberField(title: "Width", unit: "oct", value: band.bandwidth, range: EQBand.bandwidthRange, digits: 2)
+        }
+    }
+}
+
+private struct NumberField: View {
+    let title: String
+    let unit: String
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    let digits: Int
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Text(title).foregroundStyle(.secondary)
+            TextField(
+                title,
+                value: Binding(get: { value }, set: { value = $0.clamped(to: range) }),
+                format: .number.precision(.fractionLength(0...digits)).grouping(.never)
+            )
+            .labelsHidden()
+            .multilineTextAlignment(.trailing)
+            .monospacedDigit()
+            .frame(width: 58)
+            Text(unit).foregroundStyle(.secondary)
+        }
+        .fixedSize()
+    }
+}
