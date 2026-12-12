@@ -72,7 +72,7 @@ struct EditorView: View {
             if device.isOra { subwoofer(profile) }
         }
         .padding(20)
-        .navigationTitle("AudioOS")
+        .navigationTitle("Curvebar")
         .onChange(of: device.uid, initial: true) { selectedBand = profile.wrappedValue.bands.first?.id }
     }
 

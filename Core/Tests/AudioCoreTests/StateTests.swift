@@ -5,7 +5,7 @@ import Testing
 
 @MainActor
 struct StateTests {
-    let directory = FileManager.default.temporaryDirectory.appending(path: "AudioOSTests-\(UUID())")
+    let directory = FileManager.default.temporaryDirectory.appending(path: "CurvebarTests-\(UUID())")
     let speakers = OutputDevice(uid: "BuiltInSpeakerDevice", name: "MacBook Pro Speakers", transport: .builtIn)
     let usb = OutputDevice(uid: "AppleUSBAudioEngine:Kanto:ORA:1000000:1", name: "ORA by Kanto", modelUID: "ORA:1:2", transport: .usb)
     let bluetooth = OutputDevice(uid: "AA-BB:output", name: "ORA by Kanto", modelUID: "ffff", transport: .bluetooth)

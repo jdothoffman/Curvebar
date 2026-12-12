@@ -1,4 +1,4 @@
-# AudioOS: phase plan and progress
+# Curvebar: phase plan and progress
 
 A native macOS menu-bar equalizer. It captures system audio with a Core Audio process tap, applies a
 curve stored for the current output device, and plays the result to that device. Built first for the
@@ -22,7 +22,7 @@ Last updated 2026-12-12. All live checks ran on macOS 27.0.1 with the Ora on **B
 
 ## Working on it
 
-Put your team ID in `Signing.local.xcconfig` (see `Signing.xcconfig`), open `AudioOS.xcodeproj` and run. `project.yml` generates the project, so change settings there and run
+Put your team ID in `Signing.local.xcconfig` (see `Signing.xcconfig`), open `Curvebar.xcodeproj` and run. `project.yml` generates the project, so change settings there and run
 `xcodegen`.
 
 ```bash

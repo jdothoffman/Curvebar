@@ -1,4 +1,4 @@
-// The audio-thread half of AudioOS. After setup nothing here allocates, locks, or calls Swift.
+// The audio-thread half of Curvebar. After setup nothing here allocates, locks, or calls Swift.
 #pragma once
 
 #include <CoreAudio/CoreAudio.h>

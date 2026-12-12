@@ -1,4 +1,4 @@
-# AudioOS
+# Curvebar
 
 A native macOS menu-bar equalizer that gives every speaker its own sound. It processes everything your Mac
 plays and remembers a separate curve for each output. No driver or kernel extension.
@@ -24,7 +24,7 @@ Audio is processed in memory. It is never saved or sent anywhere.
 Targets macOS 14.4 or later. Built with Xcode 27; older versions are untested.
 
 1. Create `Signing.local.xcconfig` containing `DEVELOPMENT_TEAM = YOURTEAMID`
-2. Open `AudioOS.xcodeproj` and run
+2. Open `Curvebar.xcodeproj` and run
 3. Switch on EQ and allow System Audio Recording when macOS asks
 
 `project.yml` generates the Xcode project with [XcodeGen](https://github.com/yonaskolb/XcodeGen). Tests need

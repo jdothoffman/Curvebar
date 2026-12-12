@@ -2,11 +2,11 @@ import AudioCore
 import SwiftUI
 
 @main
-struct AudioOSApp: App {
+struct CurvebarApp: App {
     @State private var controller = AudioController(directory: Self.dataDirectory)
 
     var body: some Scene {
-        Window("AudioOS", id: "editor") {
+        Window("Curvebar", id: "editor") {
             EditorView(controller: controller)
                 .frame(minWidth: 820, minHeight: 540)
                 // A menu-bar app normally has no Dock icon or menus; give it both while the editor is open.
@@ -21,7 +21,7 @@ struct AudioOSApp: App {
         }
         .defaultSize(width: 960, height: 620)
 
-        MenuBarExtra("AudioOS", systemImage: "slider.vertical.3") {
+        MenuBarExtra("Curvebar", systemImage: "slider.vertical.3") {
             MenuView(controller: controller)
         }
         .menuBarExtraStyle(.window)
@@ -29,7 +29,7 @@ struct AudioOSApp: App {
 
     /// `-profileFolder Name` keeps development runs away from real profiles.
     private static var dataDirectory: URL {
-        let folder = UserDefaults.standard.string(forKey: "profileFolder") ?? "AudioOS"
+        let folder = UserDefaults.standard.string(forKey: "profileFolder") ?? "Curvebar"
         return .applicationSupportDirectory.appending(path: folder, directoryHint: .isDirectory)
     }
 }

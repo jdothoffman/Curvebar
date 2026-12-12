@@ -133,7 +133,7 @@ struct StatusView: View {
                     Label("Waiting for sound", systemImage: "circle.fill")
                         .labelStyle(StatusLabelStyle(color: .orange))
                     if showsPermissionHelp {
-                        Text("If something is playing, AudioOS needs System Audio Recording permission.")
+                        Text("If something is playing, Curvebar needs System Audio Recording permission.")
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                         HStack {

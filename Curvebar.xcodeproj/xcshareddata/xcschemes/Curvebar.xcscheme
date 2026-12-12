@@ -15,10 +15,10 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "0189F2750B1FB42BE2A0E23F"
-               BuildableName = "AudioOS.app"
-               BlueprintName = "AudioOS"
-               ReferencedContainer = "container:AudioOS.xcodeproj">
+               BlueprintIdentifier = "CDC6219385C85E167A58C176"
+               BuildableName = "Curvebar.app"
+               BlueprintName = "Curvebar"
+               ReferencedContainer = "container:Curvebar.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -32,10 +32,10 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "0189F2750B1FB42BE2A0E23F"
-            BuildableName = "AudioOS.app"
-            BlueprintName = "AudioOS"
-            ReferencedContainer = "container:AudioOS.xcodeproj">
+            BlueprintIdentifier = "CDC6219385C85E167A58C176"
+            BuildableName = "Curvebar.app"
+            BlueprintName = "Curvebar"
+            ReferencedContainer = "container:Curvebar.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
       <Testables>
@@ -68,10 +68,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "0189F2750B1FB42BE2A0E23F"
-            BuildableName = "AudioOS.app"
-            BlueprintName = "AudioOS"
-            ReferencedContainer = "container:AudioOS.xcodeproj">
+            BlueprintIdentifier = "CDC6219385C85E167A58C176"
+            BuildableName = "Curvebar.app"
+            BlueprintName = "Curvebar"
+            ReferencedContainer = "container:Curvebar.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
       <CommandLineArguments>
@@ -87,10 +87,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "0189F2750B1FB42BE2A0E23F"
-            BuildableName = "AudioOS.app"
-            BlueprintName = "AudioOS"
-            ReferencedContainer = "container:AudioOS.xcodeproj">
+            BlueprintIdentifier = "CDC6219385C85E167A58C176"
+            BuildableName = "Curvebar.app"
+            BlueprintName = "Curvebar"
+            ReferencedContainer = "container:Curvebar.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

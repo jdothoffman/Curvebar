@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>AudioOS</string>
+	<string>Curvebar</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -29,6 +29,6 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSAudioCaptureUsageDescription</key>
-	<string>AudioOS equalizes the sound your Mac plays. Audio is processed live on this Mac and never recorded or sent anywhere.</string>
+	<string>Curvebar equalizes the sound your Mac plays. Audio is processed live on this Mac and never recorded or sent anywhere.</string>
 </dict>
 </plist>

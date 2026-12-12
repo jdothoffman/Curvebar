@@ -3,11 +3,11 @@ import Foundation
 import OSLog
 import RenderCore
 
-private let log = Logger(subsystem: "app.audioos", category: "engine")
+private let log = Logger(subsystem: "app.curvebar", category: "engine")
 
 /// Runs at most one tap session. HAL calls can block, so they stay on this actor's own queue.
 actor TapEngine {
-    private let queue = DispatchSerialQueue(label: "app.audioos.engine", qos: .userInitiated)
+    private let queue = DispatchSerialQueue(label: "app.curvebar.engine", qos: .userInitiated)
     nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
 
     private var session: TapSession?
@@ -44,7 +44,7 @@ actor TapEngine {
 
 /// A process tap on every other app, joined with one output device in a private aggregate device.
 final class TapSession {
-    static let aggregateUIDPrefix = "app.audioos.aggregate."
+    static let aggregateUIDPrefix = "app.curvebar.aggregate."
 
     let chain: EQChain
     private let description: CATapDescription
@@ -57,7 +57,7 @@ final class TapSession {
 
         // Excluding ourselves is what prevents feedback, so a missing process object is fatal.
         description = CATapDescription(stereoGlobalTapButExcludeProcesses: [try HAL.currentProcess()])
-        description.name = "AudioOS"
+        description.name = "Curvebar"
         description.isPrivate = true
         // .mutedWhenTapped, not .muted: if our IO ever stops, the original sound comes back.
         description.muteBehavior = audible ? .mutedWhenTapped : .unmuted
@@ -128,7 +128,7 @@ final class TapSession {
 
     private func createAggregate(deviceUID: String) throws {
         let composition: [String: Any] = [
-            kAudioAggregateDeviceNameKey: "AudioOS",
+            kAudioAggregateDeviceNameKey: "Curvebar",
             kAudioAggregateDeviceUIDKey: Self.aggregateUIDPrefix + UUID().uuidString,
             kAudioAggregateDeviceMainSubDeviceKey: deviceUID,
             kAudioAggregateDeviceIsPrivateKey: true,

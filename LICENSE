@@ -1,4 +1,4 @@
-AudioOS license
+Curvebar license
 Copyright (c) 2026 jdothoffman
 
 This repository has two parts under different terms.
@@ -7,7 +7,7 @@ This repository has two parts under different terms.
    MIT License. See Core/LICENSE.
 
 2. Everything else, including the interface in App/, its visual design, the
-   app icon, and the AudioOS name and branding
+   app icon, and the Curvebar name and branding
    All rights reserved, with this permission: you may view the source, and
    build, modify and run the app for your own use, free of charge. You may
    also change it to prepare a contribution to this repository. You may not

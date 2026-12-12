@@ -198,7 +198,7 @@ final class ProfileStore {
                 at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try encoder.encode(contents).write(to: file, options: .atomic)
         } catch {
-            NSLog("AudioOS could not save profiles: \(error.localizedDescription)")
+            NSLog("Curvebar could not save profiles: \(error.localizedDescription)")
         }
     }
 }

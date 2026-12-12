@@ -2,7 +2,7 @@ import AppKit
 import Observation
 import OSLog
 
-private let log = Logger(subsystem: "app.audioos", category: "controller")
+private let log = Logger(subsystem: "app.curvebar", category: "controller")
 
 /// The one object the UI talks to. Follows the system's default output and keeps the engine matched to it.
 @MainActor
