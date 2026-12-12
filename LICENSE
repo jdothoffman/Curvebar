@@ -1,0 +1,19 @@
+AudioOS license
+Copyright (c) 2026 jdothoffman
+
+This repository has two parts under different terms.
+
+1. The audio engine: everything in Core/
+   MIT License. See Core/LICENSE.
+
+2. Everything else, including the interface in App/, its visual design, the
+   app icon, and the AudioOS name and branding
+   All rights reserved, with this permission: you may view the source, and
+   build, modify and run the app for your own use, free of charge. You may
+   also change it to prepare a contribution to this repository. You may not
+   distribute or sell the app or modified versions of it, or use its name,
+   icon or interface design in another product, without written permission.
+
+Part 2 is provided "as is", without warranty of any kind, express or implied.
+In no event shall the copyright holder be liable for any claim, damages or
+other liability arising from it or its use.

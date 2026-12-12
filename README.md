@@ -30,5 +30,9 @@ Targets macOS 14.4 or later. Built with Xcode 27; older versions are untested.
 `project.yml` generates the Xcode project with [XcodeGen](https://github.com/yonaskolb/XcodeGen). Tests need
 no audio hardware: `cd Core && swift test`.
 
+## License
+Free to build and use. The audio engine in `Core/` is open source under the [MIT License](Core/LICENSE). The
+interface, design, icon and name are copyrighted and may not be redistributed. See [LICENSE](LICENSE).
+
 ---
 Not affiliated with or endorsed by Kanto Audio or Apple.
