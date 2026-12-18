@@ -2,101 +2,88 @@ import AppKit
 import AudioCore
 import SwiftUI
 
+/// The small panel under the menu-bar icon: output, volume, EQ and preset. The curve and gain live in the editor.
 struct MenuView: View {
     @Bindable var controller: AudioController
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if let device = controller.current, let profile = Binding($controller.profile), device.canProcess {
-                HStack {
-                    Text(device.name).font(.headline).lineLimit(1)
-                    Spacer()
-                    Toggle("EQ", isOn: profile.isEnabled).toggleStyle(.switch).controlSize(.small)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                OutputMenu(controller: controller)
+                Spacer(minLength: 4)
+                if controller.current?.canProcess == true, let profile = Binding($controller.profile) {
+                    Toggle("EQ", isOn: profile.isEnabled).toggleStyle(.switch).controlSize(.mini)
                 }
-                StatusView(controller: controller)
-                VolumeRow(controller: controller)
-                CurveView(controller: controller, profile: profile)
-                    .frame(height: 80)
-                    .padding(4)
-                    .glassPlate(cornerRadius: 12)
-                HStack {
-                    Text("Preset")
-                    Spacer()
-                    PresetMenu(controller: controller, profile: profile).fixedSize()
-                }
-                HStack {
-                    Text("Gain")
-                    Slider(value: profile.gain, in: EQSettings.gainRange).accessibilityLabel("Gain")
-                    Text(decibels(profile.wrappedValue.gain))
-                        .monospacedDigit().foregroundStyle(.secondary).frame(width: 60, alignment: .trailing)
-                }
-                Divider()
             }
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Output").font(.caption).foregroundStyle(.secondary).padding(.bottom, 2)
-                ForEach(controller.devices) { device in
-                    DeviceRow(device: device, isCurrent: device.uid == controller.current?.uid) {
-                        controller.select(device)
-                    }
+            VolumeRow(controller: controller)
+            if controller.current?.canProcess == true, let profile = Binding($controller.profile) {
+                StatusView(controller: controller)
+                HStack {
+                    Text("Preset").foregroundStyle(.secondary)
+                    Spacer()
+                    PresetMenu(controller: controller, profile: profile).fixedSize().controlSize(.small)
                 }
             }
             Divider()
             HStack {
-                Button("Open Equalizer") {
+                Button("Equalizer…") {
                     openWindow(id: "editor")
                     NSApp.activate()
                 }
-                .glassButton(prominent: true)
+                .controlSize(.small)
+                .glassButton()
                 Spacer()
                 Button("Quit") { NSApp.terminate(nil) }
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
             }
         }
-        .padding(14)
-        .frame(width: 300)
+        .padding(12)
+        .frame(width: 260)
         .background(Color(nsColor: .windowBackgroundColor))
         .background { OpaqueWindowFix().allowsHitTesting(false) }
     }
 }
 
-private struct DeviceRow: View {
-    let device: OutputDevice
-    let isCurrent: Bool
-    let select: () -> Void
-    @State private var isHovered = false
+/// The current output's name; click it to switch to another output.
+private struct OutputMenu: View {
+    let controller: AudioController
 
     var body: some View {
-        Button(action: select) {
-            HStack(spacing: 8) {
-                Image(systemName: device.symbol).frame(width: 20)
-                Text(device.name).lineLimit(1)
-                Spacer()
-                if isCurrent { Image(systemName: "checkmark").foregroundStyle(.tint) }
+        Menu {
+            ForEach(controller.devices) { device in
+                Button {
+                    controller.select(device)
+                } label: {
+                    if device.uid == controller.current?.uid {
+                        Label(device.name, systemImage: "checkmark")
+                    } else {
+                        Text(device.name)
+                    }
+                }
+                .help(device.detail)
             }
-            .padding(.horizontal, 6)
-            .padding(.vertical, 5)
-            .contentShape(Rectangle())
-            .deviceChrome(isCurrent: isCurrent, isHovered: isHovered)
+        } label: {
+            Label(controller.current?.name ?? "No output", systemImage: controller.current?.symbol ?? "speaker.slash")
+                .font(.headline)
+                .lineLimit(1)
         }
-        .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
-        .help(device.detail)
-        .accessibilityAddTraits(isCurrent ? .isSelected : [])
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .accessibilityLabel("Output: \(controller.current?.name ?? "none")")
     }
 }
 
-private extension View {
-    @ViewBuilder
-    func deviceChrome(isCurrent: Bool, isHovered: Bool) -> some View {
-        if isCurrent {
-            glassPlate(cornerRadius: 8, tint: .accentColor)
-        } else if isHovered {
-            background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+/// The menu-bar icon: a speaker that fills with the volume and shows a slash when muted.
+struct MenuBarIcon: View {
+    let controller: AudioController
+
+    var body: some View {
+        if controller.isMuted == true {
+            Image(systemName: "speaker.slash.fill")
         } else {
-            self
+            Image(systemName: "speaker.wave.3.fill", variableValue: controller.volume ?? 1)
         }
     }
 }

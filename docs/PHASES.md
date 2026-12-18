@@ -76,6 +76,8 @@ Decisions worth keeping:
 
 ## Phase 4: interface
 - [x] Menu-bar panel and editor window
+- [~] Small panel (output, volume, EQ, preset) under a speaker icon that shows the volume. Minimizing
+      the editor puts it away in the menu bar, not the Dock
 - [x] Mac volume and mute for the current device, in step with the volume keys. Separate from Gain, which
       feeds the EQ. Devices with no Mac volume (most displays) say to use their own control
 - [x] Live spectrum, stopped when its window is hidden. CPU about 6% with the editor open, 0.5% closed
