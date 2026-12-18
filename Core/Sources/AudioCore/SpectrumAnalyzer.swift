@@ -7,9 +7,15 @@ public final class SpectrumAnalyzer {
     public static let floor: Float = -90
     private static let size = 4096
     private static let log2Size = vDSP_Length(12)
+    /// Updates a peak hangs for before it starts to sink, and how much faster it sinks each update after that.
+    private static let peakHold = 10
+    private static let peakGravity: Float = 0.1
 
     public let frequencies: [Double]
     private var levels: [Float]
+    /// The recent high point at each of `frequencies`, never below the level. It hangs, then drops away.
+    public private(set) var peaks: [Float]
+    private var peakAges: [Int]
     private let window = vDSP.window(
         ofType: Float.self, usingSequence: .hanningDenormalized, count: size, isHalfWindow: false)
     private let fft = vDSP.FFT(log2n: log2Size, radix: .radix2, ofType: DSPSplitComplex.self)!
@@ -20,13 +26,28 @@ public final class SpectrumAnalyzer {
     public init(points: Int = 120) {
         frequencies = (0..<points).map { 20 * pow(1000, Double($0) / Double(points - 1)) }
         levels = [Float](repeating: Self.floor, count: points)
+        peaks = levels
+        peakAges = [Int](repeating: 0, count: points)
     }
 
     /// Levels in dBFS for `frequencies`. Rises at once and falls gradually, so call it at a steady rate.
     public func update(from renderer: Renderer, sampleRate: Double) -> [Float] {
         AORendererCopyRecent(renderer.pointer, &samples, UInt32(Self.size))
-        let current = measure(samples, sampleRate: sampleRate)
-        for i in levels.indices { levels[i] = max(current[i], levels[i] - 1.5) }
+        return advance(to: measure(samples, sampleRate: sampleRate))
+    }
+
+    func advance(to current: [Float]) -> [Float] {
+        for i in levels.indices {
+            levels[i] = max(current[i], levels[i] - 1.5)
+            peakAges[i] += 1
+            let peak = peaks[i] - Self.peakGravity * Float(max(0, peakAges[i] - Self.peakHold))
+            if levels[i] >= peak {
+                peaks[i] = levels[i]
+                peakAges[i] = 0
+            } else {
+                peaks[i] = peak
+            }
+        }
         return levels
     }
 
