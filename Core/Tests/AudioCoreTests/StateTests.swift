@@ -75,6 +75,27 @@ struct StateTests {
         #expect(abs(levels[top]) < 2)
         #expect(abs(log2(analyzer.frequencies[top] / frequency)) < 0.2)
     }
+
+    @Test func spectrumPeakHangsThenSinksToTheLevel() {
+        let analyzer = SpectrumAnalyzer(points: 2)
+        let silence = [Float](repeating: SpectrumAnalyzer.floor, count: 2)
+        _ = analyzer.advance(to: [-10, SpectrumAnalyzer.floor])
+        #expect(analyzer.peaks == [-10, SpectrumAnalyzer.floor])
+
+        var level: Float = 0
+        for _ in 0..<10 { level = analyzer.advance(to: silence)[0] }
+        #expect(analyzer.peaks[0] == -10 && level < -20)
+
+        for _ in 0..<90 {
+            let before = analyzer.peaks[0]
+            level = analyzer.advance(to: silence)[0]
+            #expect(analyzer.peaks[0] <= before && analyzer.peaks[0] >= level)
+        }
+        #expect(analyzer.peaks == silence)
+
+        _ = analyzer.advance(to: [-30, SpectrumAnalyzer.floor])
+        #expect(analyzer.peaks[0] == -30)
+    }
 }
 
 extension StateTests {

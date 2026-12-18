@@ -166,19 +166,32 @@ private struct SpectrumView: View {
             Canvas { context, size in
                 _ = timeline.date
                 let levels = analyzer.update(from: renderer, sampleRate: sampleRate)
-                var path = Path()
-                path.move(to: CGPoint(x: 0, y: size.height))
-                for (i, level) in levels.enumerated() {
-                    path.addLine(to: CGPoint(
-                        x: size.width * Double(i) / Double(levels.count - 1),
-                        y: size.height * Double(level / SpectrumAnalyzer.floor)))
+                let peaks = analyzer.peaks
+                // The shadow a peak leaves behind: stacked layers, so it thins out toward the top.
+                for reach: Float in [1, 0.7, 0.4] {
+                    let trail = zip(levels, peaks).map { $0 + ($1 - $0) * reach }
+                    var shadow = outline(trail, size)
+                    shadow.addPath(outline(levels, size))
+                    context.fill(shadow, with: .style(.tint.opacity(0.12)), style: FillStyle(eoFill: true))
                 }
-                path.addLine(to: CGPoint(x: size.width, y: size.height))
-                context.fill(path, with: .color(.primary.opacity(0.12)))
+                context.fill(outline(levels, size), with: .color(.primary.opacity(0.12)))
             }
         }
         .background(WindowVisibilityReader(isVisible: $isVisible))
         .accessibilityHidden(true)
+    }
+
+    private func outline(_ levels: [Float], _ size: CGSize) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: 0, y: size.height))
+        for (i, level) in levels.enumerated() {
+            path.addLine(to: CGPoint(
+                x: size.width * Double(i) / Double(levels.count - 1),
+                y: size.height * Double(level / SpectrumAnalyzer.floor)))
+        }
+        path.addLine(to: CGPoint(x: size.width, y: size.height))
+        path.closeSubpath()
+        return path
     }
 }
 
