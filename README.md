@@ -1,5 +1,7 @@
 # Curvebar
 
+[![CI](https://github.com/jdothoffman/Curvebar/actions/workflows/ci.yml/badge.svg)](https://github.com/jdothoffman/Curvebar/actions/workflows/ci.yml)
+
 A native macOS menu-bar equalizer that gives every speaker its own sound. It processes everything your Mac
 plays and remembers a separate curve for each output. No driver or kernel extension.
 

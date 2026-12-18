@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer push to the same branch replaces the run in progress.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # No audio hardware needed. The two tests that use the Mac's real output skip themselves if there is none.
+  core:
+    name: Core tests${{ matrix.suffix }}
+    runs-on: macos-26
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suffix: ""
+            flags: ""
+          - suffix: " (thread sanitizer)"
+            flags: --sanitize=thread
+    steps:
+      - uses: actions/checkout@v7
+      - run: swift test ${{ matrix.flags }}
+        working-directory: Core
+
+  # Glass effects need the macOS 26 SDK, so this can't move to an older runner.
+  app:
+    name: App build
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: xcodebuild -version
+      - run: >
+          xcodebuild build
+          -project Curvebar.xcodeproj
+          -scheme Curvebar
+          -configuration Debug
+          -destination 'generic/platform=macOS'
+          CODE_SIGNING_ALLOWED=NO
