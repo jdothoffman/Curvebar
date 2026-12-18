@@ -1,3 +1,4 @@
+import AppKit
 import AudioCore
 import SwiftUI
 
@@ -18,11 +19,23 @@ struct CurvebarApp: App {
                     #endif
                 }
                 .onDisappear { NSApp.setActivationPolicy(.accessory) }
+                .background { MinimizeToMenuBar().allowsHitTesting(false) }
         }
         .defaultSize(width: 960, height: 620)
+        .commands {
+            // Minimizing puts the editor away in the menu bar rather than the Dock.
+            CommandGroup(replacing: .windowSize) {
+                Button("Minimize to Menu Bar") { NSApp.keyWindow?.performClose(nil) }
+                    .keyboardShortcut("m")
+                Button("Zoom") { NSApp.keyWindow?.zoom(nil) }
+            }
+        }
 
-        MenuBarExtra("Curvebar", systemImage: "slider.vertical.3") {
+        MenuBarExtra {
             MenuView(controller: controller)
+        } label: {
+            MenuBarIcon(controller: controller)
+                .accessibilityLabel("Curvebar")
         }
         .menuBarExtraStyle(.window)
     }
@@ -31,5 +44,21 @@ struct CurvebarApp: App {
     private static var dataDirectory: URL {
         let folder = UserDefaults.standard.string(forKey: "profileFolder") ?? "Curvebar"
         return .applicationSupportDirectory.appending(path: folder, directoryHint: .isDirectory)
+    }
+}
+
+/// Points the window's yellow button at Close, so minimizing leaves only the menu-bar icon.
+private struct MinimizeToMenuBar: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { Anchor() }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+
+    private final class Anchor: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard let window, let button = window.standardWindowButton(.miniaturizeButton) else { return }
+            button.target = window
+            button.action = #selector(NSWindow.performClose(_:))
+            button.toolTip = "Minimize to menu bar"
+        }
     }
 }
