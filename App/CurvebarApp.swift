@@ -5,6 +5,7 @@ import SwiftUI
 @main
 struct CurvebarApp: App {
     @State private var controller = AudioController(directory: Self.dataDirectory)
+    @AppStorage(PlayerView.isShownKey) private var showsPlayer = false
 
     var body: some Scene {
         Window("Curvebar", id: "editor") {
@@ -23,6 +24,10 @@ struct CurvebarApp: App {
         }
         .defaultSize(width: 960, height: 620)
         .commands {
+            CommandGroup(before: .sidebar) {
+                Button(showsPlayer ? "Hide Now Playing" : "Show Now Playing") { showsPlayer.toggle() }
+                    .keyboardShortcut("p", modifiers: [.command, .option])
+            }
             // Minimizing puts the editor away in the menu bar rather than the Dock.
             CommandGroup(replacing: .windowSize) {
                 Button("Minimize to Menu Bar") { NSApp.keyWindow?.performClose(nil) }

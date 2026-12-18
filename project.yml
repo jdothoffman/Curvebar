@@ -37,6 +37,7 @@ targets:
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
         ITSAppUsesNonExemptEncryption: false
         NSAudioCaptureUsageDescription: Curvebar equalizes the sound your Mac plays. Audio is processed live on this Mac and never recorded or sent anywhere.
+        NSAppleEventsUsageDescription: Curvebar shows the song playing in Music and lets you play, pause and skip.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.curvebar.Curvebar
