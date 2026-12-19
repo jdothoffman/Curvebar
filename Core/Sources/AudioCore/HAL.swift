@@ -110,6 +110,16 @@ enum HAL {
         return process
     }
 
+    /// Whether any other app has its output running. Anything Core Audio won't tell us counts as playing.
+    static func othersArePlaying() -> Bool {
+        guard let own = try? currentProcess(), let all = try? ids(system, kAudioHardwarePropertyProcessObjectList)
+        else { return true }
+        return all.contains { process in
+            guard process != own else { return false }
+            return (try? value(process, kAudioProcessPropertyIsRunningOutput, default: UInt32(0))) != 0
+        }
+    }
+
     private static func name(_ selector: AudioObjectPropertySelector) -> String {
         String(decoding: withUnsafeBytes(of: selector.bigEndian, Array.init), as: UTF8.self)
     }

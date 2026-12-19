@@ -17,7 +17,8 @@ final class Harness {
     }
 
     var missed: UInt64 { AORendererMissedCount(chain.renderer.pointer) }
-    var hasSignal: Bool { AORendererHasSignal(chain.renderer.pointer) }
+    /// Whether the tap delivered sound since this was last called.
+    func takeSignal() -> Bool { AORendererTakeSignal(chain.renderer.pointer) }
 
     /// Returns one array per output channel.
     func process(_ left: [Float], _ right: [Float], slice: Int = 512) -> [[Float]] {

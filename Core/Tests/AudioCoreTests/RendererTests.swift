@@ -32,10 +32,37 @@ struct RendererTests {
 
     @Test func closedGateIsSilentButStillHears() throws {
         let harness = try Harness(enabled: false)
-        #expect(!harness.hasSignal)
+        #expect(!harness.takeSignal())
         let input = sine(440, count: 4_800)
         #expect(peak(harness.process(input, input)[0]) == 0)
-        #expect(harness.hasSignal)
+        #expect(harness.takeSignal())
+    }
+
+    @Test func losingTheSignalIsNoticed() throws {
+        let harness = try Harness()
+        let sound = sine(440, count: 4_800), silence = [Float](repeating: 0, count: 4_800)
+        _ = harness.process(sound, silence)  // one channel is enough
+        #expect(harness.takeSignal())
+        _ = harness.process(silence, silence)
+        #expect(!harness.takeSignal())
+        _ = harness.process(silence, sound)
+        #expect(harness.takeSignal())
+    }
+
+    @Test func captureIsLostOnlyWhenOthersKeepPlayingUnheard() {
+        /// The check, counted from 1, at which capture is called lost.
+        func lostAt(_ checks: [(heard: Bool, playing: Bool)]) -> Int? {
+            var detector = LostCaptureDetector()
+            return checks.firstIndex { detector.isLost(heardSound: $0.heard, othersArePlaying: $0.playing) }.map { $0 + 1 }
+        }
+        let deaf = (heard: false, playing: true), paused = (heard: false, playing: false), music = (heard: true, playing: true)
+        let limit = LostCaptureDetector.checksNeeded
+        #expect(lostAt(Array(repeating: deaf, count: 60)) == limit)
+        #expect(lostAt(Array(repeating: paused, count: 60)) == nil)
+        // A gap between songs, or a pause, starts the count again.
+        let gap = Array(repeating: deaf, count: limit - 1)
+        #expect(lostAt(gap + [music] + gap + [paused] + gap) == nil)
+        #expect(lostAt(gap + [music] + gap + [deaf]) == 2 * limit)
     }
 
     @Test func microphoneStreamsAreIgnored() throws {
@@ -43,7 +70,7 @@ struct RendererTests {
         harness.micChannels = 2
         let silence = [Float](repeating: 0, count: 4_800)
         #expect(peak(harness.process(silence, silence)[0]) == 0)
-        #expect(!harness.hasSignal)
+        #expect(!harness.takeSignal())
     }
 
     @Test func extraOutputChannelsStaySilent() throws {

@@ -11,6 +11,7 @@ actor TapEngine {
     nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
 
     private var session: TapSession?
+    private var detector = LostCaptureDetector()
 
     /// With `audible` false the original sound keeps playing and ours stays silent until `takeOver`.
     func start(deviceUID: String, settings: EQSettings, audible: Bool) async throws -> Renderer {
@@ -19,6 +20,7 @@ actor TapEngine {
         try? HAL.set(HAL.system, kAudioHardwarePropertySleepingIsAllowed, to: UInt32(1))
         let session = try TapSession(deviceUID: deviceUID, settings: settings, audible: audible)
         self.session = session
+        detector = LostCaptureDetector()
         return session.chain.renderer
     }
 
@@ -36,9 +38,34 @@ actor TapEngine {
 
     /// Mutes the original and fades ours in, if the tap is delivering sound. Returns whether it did.
     func takeOver() throws -> Bool {
-        guard let session, AORendererHasSignal(session.chain.renderer.pointer) else { return false }
+        guard let session, heardSound() else { return false }
         try session.takeOver()
         return true
+    }
+
+    /// Whether the original is muted with nothing arriving to replace it. Ask about once a second.
+    func captureIsLost() -> Bool {
+        detector.isLost(heardSound: heardSound(), othersArePlaying: HAL.othersArePlaying())
+    }
+
+    /// Whether the tap has delivered any sound since this was last asked.
+    private func heardSound() -> Bool {
+        guard let session else { return false }
+        return AORendererTakeSignal(session.chain.renderer.pointer)
+    }
+}
+
+/// Spots a tap that has gone deaf, which is what losing permission looks like: another app is playing, but only
+/// zeros arrive. An app can also play silence, so this is a strong hint and not proof.
+struct LostCaptureDetector {
+    /// Long enough to sit through a gap between songs or a stream that is still loading.
+    static let checksNeeded = 5
+    private var silentChecks = 0
+
+    /// Call about once a second.
+    mutating func isLost(heardSound: Bool, othersArePlaying: @autoclosure () -> Bool) -> Bool {
+        silentChecks = !heardSound && othersArePlaying() ? silentChecks + 1 : 0
+        return silentChecks >= Self.checksNeeded
     }
 }
 
