@@ -48,7 +48,8 @@ public final class AudioController {
     @ObservationIgnored private var isLoading = false
     @ObservationIgnored private var target: Target?
     @ObservationIgnored private var work: Task<Void, Never>?
-    /// Set once the tap has delivered sound this session, which proves permission. Later starts skip the wait.
+    /// Set once the tap has delivered sound, which proves permission, so later starts skip the wait. Cleared if
+    /// the tap goes deaf.
     @ObservationIgnored private var captureWorks = false
 
     public init(directory: URL) {
@@ -182,6 +183,14 @@ public final class AudioController {
                     captureWorks = true
                 }
                 status = .running
+                repeat {
+                    try await Task.sleep(for: .seconds(1), tolerance: .milliseconds(250))
+                } while await !engine.captureIsLost()
+                guard !Task.isCancelled else { return }
+                // Start again with the original audible, and wait for sound as if for the first time.
+                log.error("Other apps are playing but the tap is silent. Giving the original sound back.")
+                captureWorks = false
+                reconcile(force: true)
                 return
             } catch {
                 guard !Task.isCancelled else { return }

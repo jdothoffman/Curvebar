@@ -22,8 +22,8 @@ void AORendererSetOutputChannels(AORenderer *renderer, uint32_t left, uint32_t r
 void AORendererSetGains(AORenderer *renderer, float left, float right);
 void AORendererSetOutputEnabled(AORenderer *renderer, bool enabled);
 
-// True once the tap has delivered a non-zero sample. Without permission a tap delivers only zeros.
-bool AORendererHasSignal(const AORenderer *renderer);
+// Whether the tap has delivered a non-zero sample since the last call. Without permission it delivers only zeros.
+bool AORendererTakeSignal(AORenderer *renderer);
 uint64_t AORendererCallbackCount(const AORenderer *renderer);
 // Slices the EQ declined to render, which were passed through unprocessed.
 uint64_t AORendererMissedCount(const AORenderer *renderer);

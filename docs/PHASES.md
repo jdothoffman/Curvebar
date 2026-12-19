@@ -55,11 +55,13 @@ Launch argument `-profileFolder DevTest` keeps real profiles out of the way. In 
 - [x] Gain of ±12 dB, balance, loudness
 - [x] Survives device switches. Live: 4,958 callbacks, 0 missed, then restarted on the new device
 - [x] Quitting or crashing gives the original sound back
+- [~] Losing the recording permission while running gives the original sound back within about 5 seconds
 - [~] Rebuild after sleep, and after the audio service restarts
 
 Decisions worth keeping:
 - **The original stays audible until the tap delivers real sound.** A tap without permission returns
-  silence, so muting first could leave the Mac mute.
+  silence, so muting first could leave the Mac mute. If the tap later stays silent for 5 seconds while another
+  app is playing, the engine starts over the same way.
 - **EQ off means no tap at all**, so there is no added latency or CPU.
 - **The Mac can still idle sleep.** An open audio stream normally prevents that.
 - **The callback was C from the start.** `AVAudioUnitEQ` still does the filtering.

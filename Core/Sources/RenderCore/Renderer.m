@@ -116,8 +116,8 @@ void AORendererSetOutputEnabled(AORenderer *r, bool enabled) {
     atomic_store_explicit(&r->targetGate, enabled ? 1.0f : 0.0f, memory_order_relaxed);
 }
 
-bool AORendererHasSignal(const AORenderer *r) {
-    return atomic_load_explicit(&r->hasSignal, memory_order_relaxed);
+bool AORendererTakeSignal(AORenderer *r) {
+    return atomic_exchange_explicit(&r->hasSignal, false, memory_order_relaxed);
 }
 
 uint64_t AORendererCallbackCount(const AORenderer *r) {
