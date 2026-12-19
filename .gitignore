@@ -10,4 +10,5 @@ xcuserdata/
 # Local only
 Signing.local.xcconfig
 docs/APP_STORE.md
+docs/APP_STORE_SUBMIT.md
 docs/IMPROVEMENTS.md
