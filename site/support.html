@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Support · Curvebar</title>
+<meta name="description" content="Help with Curvebar: permissions, missing sound, Apple Music, and how to get in touch.">
+<link rel="icon" href="/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="/"><img src="/icon.png" alt="" width="36" height="36">Curvebar</a>
+  <nav aria-label="Main">
+    <a href="/privacy">Privacy</a>
+    <a href="/support" aria-current="page">Support</a>
+    <a href="https://github.com/jdothoffman/Curvebar">GitHub</a>
+  </nav>
+</header>
+<main class="text">
+<h1>Support</h1>
+<p class="lede">If something isn’t working, <a href="https://github.com/jdothoffman/Curvebar/issues">open an issue on GitHub</a>. You’ll need a free GitHub account, and issues are public, so leave out anything private.</p>
+<p>It helps to say which Mac and macOS version you have, which speakers or headphones you’re using, and what the status line in Curvebar says.</p>
+
+<h2>It says “Waiting for sound” while music is playing</h2>
+<p>Curvebar doesn’t have permission to hear your Mac’s sound. Open System Settings, then Privacy &amp; Security, then Screen &amp; System Audio Recording. Turn Curvebar on there, go back to Curvebar and click Try again.</p>
+<p>If nothing is playing, this status is normal.</p>
+
+<h2>I chose “Don’t Allow”</h2>
+<p>Your sound keeps playing as usual, without the EQ. You can allow it at any time with the steps above.</p>
+
+<h2>There is no volume slider</h2>
+<p>Some speakers and displays don’t let the Mac set their volume. Use the control on the device itself.</p>
+
+<h2>The EQ isn’t available for my output</h2>
+<p>Curvebar can’t process devices that combine several others, such as a Multi-Output Device made in Audio MIDI Setup. Choose one of the devices it combines instead.</p>
+
+<h2>Now Playing doesn’t show my song</h2>
+<p>It works with the Music app only. Check that Music is open, and that it’s turned on under Curvebar in System Settings, in Privacy &amp; Security, under Automation.</p>
+
+<h2>I want my normal sound back</h2>
+<p>Turn the EQ off in the menu-bar panel, or quit Curvebar.</p>
+
+<h2 id="remove">Removing Curvebar and its settings</h2>
+<p>Quit Curvebar and move it to the Trash. To delete your settings too, choose Go › Go to Folder in the Finder, enter the path below, and move that folder to the Trash.</p>
+<p class="path"><code>~/Library/Containers/app.curvebar.Curvebar</code></p>
+
+<h2>Which Macs it runs on</h2>
+<p>Curvebar is made for macOS 14.4 or later. So far it has been tested on macOS 27 only.</p>
+</main>
+<footer>
+  <p>Curvebar is made by hoffDev LLC. Apple Music, Mac and macOS are trademarks of Apple Inc.</p>
+</footer>
+</body>
+</html>
