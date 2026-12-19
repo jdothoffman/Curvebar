@@ -18,24 +18,26 @@ Kanto Ora over USB-C.
 | 7 | Ora over Bluetooth | Waits for 5 |
 | 8 | Custom C DSP | Only if a trigger below is hit |
 
-Last updated 2026-12-12. All live checks ran on macOS 27.0.1 with the Ora on **Bluetooth**.
+Last updated 2026-12-19. The audio engine's live checks ran on macOS 27.0.1 with the Ora on **Bluetooth**.
 
 ## Working on it
 
-Put your team ID in `Signing.local.xcconfig` (see `Signing.xcconfig`), open `Curvebar.xcodeproj` and run. `project.yml` generates the project, so change settings there and run
-`xcodegen`.
+Put your team ID in `Signing.local.xcconfig` (see `App/Signing.xcconfig`), open `Curvebar.xcodeproj` and run.
+`project.yml` generates the project, so change settings there and run `xcodegen`.
 
 ```bash
 cd Core && swift test                     # no audio hardware needed
 cd Core && swift test --sanitize=thread   # after touching anything the audio thread shares
 ```
 
+CI runs both, plus an unsigned app build, on every pull request. All three have to pass before a merge.
+
 Launch argument `-profileFolder DevTest` keeps real profiles out of the way. In Debug builds,
 `-startProcessing YES` switches the EQ on at launch.
 
 | Where | What |
 |---|---|
-| `App/` | SwiftUI: menu-bar panel, editor window, curve and spectrum |
+| `App/` | SwiftUI: menu-bar panel, editor window, curve and spectrum, Now Playing |
 | `Core/Sources/AudioCore/` | Devices, tap and aggregate device, EQ, profiles, controller |
 | `Core/Sources/RenderCore/` | The audio callback. C only: no allocation, locks or Swift |
 
@@ -82,9 +84,10 @@ Decisions worth keeping:
       the editor puts it away in the menu bar, not the Dock
 - [x] Mac volume and mute for the current device, in step with the volume keys. Separate from Gain, which
       feeds the EQ. Devices with no Mac volume (most displays) say to use their own control
-- [x] Live spectrum, stopped when its window is hidden. CPU about 6% with the editor open, 0.5% closed
+- [x] Live spectrum with a trail behind its peaks, stopped when its window is hidden. CPU about 6% with the
+      editor open, 0.5% closed. Measured before the trail was added
 - [x] Drawn curve within 0.5 dB of what `AVAudioUnitEQ` outputs, for every filter type, at 44.1, 48 and 96 kHz
-- [~] Now Playing: Apple Music controls in the editor's sidebar, shown with the music note button (⌥⌘P).
+- [x] Now Playing: Apple Music controls in the editor's sidebar, shown with the music note button (⌥⌘P).
       Uses Apple events, limited by the sandbox to Music's playback and library-read groups
 - [~] Dragging, typing, presets and VoiceOver, by hand
 
@@ -110,5 +113,6 @@ Already has its own profile, flat and off.
 
 ## Phase 8: custom C DSP
 `AVAudioUnitEQ` covers everything so far. Replace it inside `RenderSlice` in `Renderer.m` if one of
-these comes up: more than 12 bands, headphone-style correction (FIR), or a limiter that needs tuning.
+these comes up: headphone-style correction (FIR), or a limiter that needs tuning. More bands is not one of
+them: `AVAudioUnitEQ` ran 32 in a test, and 12 is this app's own limit.
 The curve tests can then hold the new filters to the same response.

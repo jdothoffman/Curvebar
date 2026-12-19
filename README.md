@@ -14,16 +14,20 @@ Built first for the Kanto Ora desktop speakers, and works with any output except
 - A separate profile per output device that loads when you switch
 - Music presets from Hip-Hop to Classical, plus your own
 - Volume, gain with a limiter, loudness and balance
+- Optional Now Playing controls for Apple Music in the editor
 
 ## How it works
 A Core Audio process tap captures other apps' sound and mutes the original. A C callback runs it through
 Apple's `AVAudioUnitEQ` and peak limiter, then plays it to the current output. With EQ off there is no tap at
 all, and if the app quits, normal sound comes back.
 
+Now Playing is off until you show it. macOS then asks you to let Curvebar control Music. The equalizer doesn't
+need that permission.
+
 Audio is processed in memory. It is never saved or sent anywhere.
 
 ## Build
-Targets macOS 14.4 or later. Built with Xcode 27; older versions are untested.
+Targets macOS 14.4 or later. Built with Xcode 27, and with Xcode 26.6 in CI. Older versions are untested.
 
 1. Create `Signing.local.xcconfig` containing `DEVELOPMENT_TEAM = YOURTEAMID`
 2. Open `Curvebar.xcodeproj` and run

@@ -1,4 +1,7 @@
 import Foundation
+import OSLog
+
+private let log = Logger(subsystem: "app.curvebar", category: "profiles")
 
 public struct Preset: Codable, Equatable, Sendable, Identifiable {
     public var name: String
@@ -146,6 +149,7 @@ final class ProfileStore {
             // Keep the unreadable file instead of overwriting it on the next save.
             let backup = directory.appending(path: "profiles-unreadable-\(Int(Date.now.timeIntervalSince1970)).json")
             try? FileManager.default.moveItem(at: file, to: backup)
+            log.error("Profiles could not be read and were set aside: \(error.localizedDescription)")
         }
     }
 
@@ -198,7 +202,7 @@ final class ProfileStore {
                 at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try encoder.encode(contents).write(to: file, options: .atomic)
         } catch {
-            NSLog("Curvebar could not save profiles: \(error.localizedDescription)")
+            log.error("Saving profiles failed: \(error.localizedDescription)")
         }
     }
 }
