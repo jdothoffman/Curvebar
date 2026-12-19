@@ -10,6 +10,8 @@ private let log = Logger(subsystem: "app.curvebar", category: "controller")
 public final class AudioController {
     public enum Status: Equatable {
         case off
+        /// EQ is on for the first time. It starts once the user has read why macOS will ask for permission.
+        case needsExplanation
         case starting
         /// The tap runs but has only delivered silence: nothing is playing, or permission is missing.
         case waitingForAudio
@@ -109,6 +111,12 @@ public final class AudioController {
 
     public func retry() { reconcile(force: true) }
 
+    /// The user has read the explanation. Starting is what makes macOS ask.
+    public func continueToPermission() {
+        store.setCaptureExplained()
+        reconcile()
+    }
+
     public func savePreset(named name: String) {
         guard let profile, !Preset.builtIn.contains(where: { $0.name == name }) else { return }
         store.savePreset(Preset(name: name, bands: profile.bands, gain: profile.gain))
@@ -148,12 +156,20 @@ public final class AudioController {
         if let current, current.canProcess, profile?.isEnabled == true {
             wanted = Target(uid: current.uid, sampleRate: current.sampleRate)
         }
-        guard force || wanted != target else { return }
+        var idle = Status.off
+        if wanted != nil, !store.hasExplainedCapture {
+            wanted = nil
+            idle = .needsExplanation
+        }
+        guard force || wanted != target else {
+            if target == nil { status = idle }
+            return
+        }
         target = wanted
 
         let previous = work
         previous?.cancel()
-        status = wanted == nil ? .off : .starting
+        status = wanted == nil ? idle : .starting
         renderer = nil
         work = Task {
             await previous?.value

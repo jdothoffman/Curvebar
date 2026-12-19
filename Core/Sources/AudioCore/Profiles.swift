@@ -132,6 +132,8 @@ final class ProfileStore {
     private struct Contents: Codable {
         var profiles: [String: DeviceProfile] = [:]
         var presets: [Preset] = []
+        /// Optional, so files saved before it existed still load.
+        var hasExplainedCapture: Bool?
     }
 
     private let file: URL
@@ -139,6 +141,8 @@ final class ProfileStore {
     private var pendingSave: Task<Void, Never>?
 
     var presets: [Preset] { contents.presets }
+    /// Whether the user has been told why macOS is about to ask for permission.
+    var hasExplainedCapture: Bool { contents.hasExplainedCapture ?? false }
 
     init(directory: URL) {
         file = directory.appending(path: "profiles.json")
@@ -180,6 +184,11 @@ final class ProfileStore {
 
     func deletePreset(named name: String) {
         contents.presets.removeAll { $0.name == name }
+        scheduleSave()
+    }
+
+    func setCaptureExplained() {
+        contents.hasExplainedCapture = true
         scheduleSave()
     }
 
