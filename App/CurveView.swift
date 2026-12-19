@@ -20,10 +20,14 @@ struct CurveView: View {
                 if let renderer = controller.renderer, let rate = controller.current?.sampleRate {
                     SpectrumView(renderer: renderer, sampleRate: rate)
                 }
-                curve(size)
-                ForEach(Array(profile.bands.enumerated()), id: \.element.id) { index, band in
-                    handle(index, band, size)
+                // Faded while comparing: the spectrum then shows the original sound.
+                Group {
+                    curve(size)
+                    ForEach(Array(profile.bands.enumerated()), id: \.element.id) { index, band in
+                        handle(index, band, size)
+                    }
                 }
+                .opacity(controller.isBypassed ? 0.3 : 1)
             }
             .contentShape(Rectangle())
             .gesture(

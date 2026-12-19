@@ -22,12 +22,16 @@ struct CurvebarApp: App {
                     }
                     #endif
                 }
-                .onDisappear { NSApp.setActivationPolicy(.accessory) }
+                .onDisappear {
+                    NSApp.setActivationPolicy(.accessory)
+                    controller.isBypassed = false  // the button to switch back just went away
+                }
                 .background { MinimizeToMenuBar().allowsHitTesting(false) }
         }
         .defaultSize(width: 960, height: 620)
         .commands {
             CommandGroup(before: .sidebar) {
+                CompareCommand(controller: controller)
                 Button(showsPlayer ? "Hide Now Playing" : "Show Now Playing") { showsPlayer.toggle() }
                     .keyboardShortcut("p", modifiers: [.command, .option])
             }
@@ -52,6 +56,16 @@ struct CurvebarApp: App {
     private static var dataDirectory: URL {
         let folder = UserDefaults.standard.string(forKey: "profileFolder") ?? "Curvebar"
         return .applicationSupportDirectory.appending(path: folder, directoryHint: .isDirectory)
+    }
+}
+
+private struct CompareCommand: View {
+    @Bindable var controller: AudioController
+
+    var body: some View {
+        Toggle("Hear Original Sound", isOn: $controller.isBypassed)
+            .keyboardShortcut("b")
+            .disabled(controller.status != .running)
     }
 }
 

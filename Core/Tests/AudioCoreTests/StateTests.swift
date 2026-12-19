@@ -148,6 +148,23 @@ extension StateTests {
 }
 
 extension StateTests {
+    @Test func editingEndsTheComparison() {
+        let controller = AudioController(directory: directory)
+        guard controller.profile?.isEnabled == false else { return }
+        controller.isBypassed = true
+        #expect(controller.isBypassed)
+        controller.profile?.gain = -3
+        #expect(!controller.isBypassed)
+        controller.isBypassed = true
+        controller.profile?.presetName = nil  // not something you can hear
+        #expect(controller.isBypassed)
+        controller.profile?.isEnabled = true
+        #expect(!controller.isBypassed)
+        controller.profile?.isEnabled = false
+    }
+}
+
+extension StateTests {
     /// Writes back the value already set, so nothing audible changes.
     @Test func volumeMatchesTheMac() throws {
         let controller = AudioController(directory: directory)

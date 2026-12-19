@@ -60,12 +60,10 @@ public struct EQSettings: Equatable, Sendable {
         self.loudness = loudness
     }
 
-    /// Quiet listening loses bass first and treble second, so lift both.
+    /// Quiet listening loses bass first and treble second, so lift both. Always on: at 0 dB they change nothing, and
+    /// switching a band on or off clicks.
     var loudnessBands: [EQBand] {
-        [
-            EQBand(.lowShelf, 110, gain: 8 * loudness, isOn: loudness > 0),
-            EQBand(.highShelf, 9_000, gain: 4 * loudness, isOn: loudness > 0),
-        ]
+        [EQBand(.lowShelf, 110, gain: 8 * loudness), EQBand(.highShelf, 9_000, gain: 4 * loudness)]
     }
 
     var channelGains: (left: Float, right: Float) {
@@ -78,6 +76,34 @@ public struct EQSettings: Equatable, Sendable {
         let filters = (bands + loudnessBands).filter(\.isOn).map { Biquad($0, sampleRate: sampleRate) }
         return frequencies.map { f in filters.reduce(0) { $0 + $1.decibels(at: f, sampleRate: sampleRate) } }
     }
+
+    /// The original sound, for comparing. The gain makes it as loud as these settings do, because the louder of two
+    /// sounds always seems better. Bands move to where they change nothing instead of switching off, which clicks.
+    func bypassed(sampleRate: Double) -> EQSettings {
+        var original = self
+        for i in original.bands.indices {
+            switch original.bands[i].kind {
+            case .peak, .lowShelf, .highShelf: original.bands[i].gain = 0
+            case .highPass: original.bands[i].frequency = 10
+            case .lowPass: original.bands[i].frequency = sampleRate / 2
+            }
+        }
+        original.loudness = 0
+        original.gain += loudnessChange(sampleRate: sampleRate)
+        return original
+    }
+
+    /// How many dB louder the bands make pink noise, which is spread across the octaves much like music is.
+    private func loudnessChange(sampleRate: Double) -> Double {
+        let frequencies = (0...200).map { 20 * pow(1000, Double($0) / 200) }
+        let heard = Self.hearing.response(at: frequencies, sampleRate: sampleRate)
+        let changed = zip(heard, response(at: frequencies, sampleRate: sampleRate)).map(+)
+        func power(_ levels: [Double]) -> Double { levels.reduce(0) { $0 + pow(10, $1 / 10) } }
+        return 10 * log10(power(changed) / power(heard))
+    }
+
+    /// Roughly the K-weighting that loudness meters use (ITU-R BS.1770): deep bass counts less, treble a little more.
+    static let hearing = EQSettings(bands: [EQBand(.highPass, 38), EQBand(.highShelf, 1_680, gain: 4)])
 }
 
 /// Audio EQ Cookbook filters. Used to draw the curve; tests hold it to what AVAudioUnitEQ really does.
