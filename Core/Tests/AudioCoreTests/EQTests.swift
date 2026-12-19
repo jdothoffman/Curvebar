@@ -56,6 +56,58 @@ struct EQTests {
     }
 }
 
+/// Comparing with the original sound.
+extension EQTests {
+    static let compared = Preset.builtIn.map { EQSettings(bands: $0.bands, gain: $0.gain) } + [
+        EQSettings(loudness: 1),
+        EQSettings(bands: [EQBand(.lowPass, 4_000), EQBand(.peak, 100, gain: 9, isOn: false)], gain: 3, balance: 0.3),
+    ]
+
+    /// Equal tones per octave, like pink noise, each as strong as a loudness meter would count it.
+    static let noise: [Float] = {
+        let frequencies = (0..<80).map { 25 * pow(18_000 / 25, Double($0) / 79) }
+        let heard = EQSettings.hearing.response(at: frequencies, sampleRate: 48_000)
+        var noise = [Float](repeating: 0, count: 24_000)
+        for (i, (f, db)) in zip(frequencies, heard).enumerated() {
+            let amplitude = 0.005 * pow(10, db / 20), step = 2 * .pi * f / 48_000
+            for n in noise.indices { noise[n] += Float(amplitude * sin(step * Double(n) + Double(i * i))) }
+        }
+        return noise
+    }()
+
+    @Test(arguments: compared)
+    func bypassIsFlatAndAsLoud(settings: EQSettings) throws {
+        let original = settings.bypassed(sampleRate: 48_000)
+        #expect(original.balance == settings.balance)
+        let response = original.response(at: [40, 100, 1_000, 10_000, 16_000], sampleRate: 48_000)
+        #expect(response.allSatisfy { abs($0) < 0.1 }, "\(response)")
+
+        func level(_ settings: EQSettings) throws -> Double {
+            let output = try Harness(settings).process(Self.noise, Self.noise)[0].suffix(20_000)
+            return 10 * log10(output.reduce(0) { $0 + Double($1 * $1) } / Double(output.count))
+        }
+        let difference = try level(original) - level(settings)
+        #expect(abs(difference) < 0.5, "original is \(difference) dB louder")
+    }
+
+    /// Switches ten times a second under a steady tone. Whatever remains once the tone is removed is a click.
+    @Test(arguments: [Preset.ora, Preset.music.first { $0.name == "Metal" }!], [60.0, 450, 4_000])
+    func comparingNeverClicksOrDropsASlice(preset: Preset, tone: Double) throws {
+        let settings = EQSettings(bands: preset.bands, gain: preset.gain, loudness: 0.5)
+        let harness = try Harness(settings)
+        let input = sine(tone, count: 4_800)
+        // Whole cycles per block, so the tone is unbroken.
+        let output = (0..<20).flatMap { i in
+            harness.chain.apply(i % 2 == 1 ? settings.bypassed(sampleRate: 48_000) : settings)
+            return harness.process(input, input, slice: 128)[0]
+        }
+        let c = Float(2 * cos(2 * .pi * tone / 48_000))
+        let click = peak((4_800..<output.count).lazy.map { output[$0] - c * output[$0 - 1] + output[$0 - 2] })
+        #expect(20 * log10(click) < -60, "\(20 * log10(click)) dB")
+        #expect(harness.missed == 0)
+    }
+}
+
 extension EQTests {
     @Test func presetNamesAreUnique() {
         #expect(Set(Preset.builtIn.map(\.name)).count == Preset.builtIn.count)

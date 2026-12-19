@@ -139,8 +139,13 @@ struct StatusView: View {
             case .starting:
                 Text("Starting…").foregroundStyle(.secondary)
             case .running:
-                Label("Processing", systemImage: "circle.fill")
-                    .labelStyle(StatusLabelStyle(color: .green))
+                if controller.isBypassed {
+                    Label("Original sound, same loudness", systemImage: "circle")
+                        .labelStyle(StatusLabelStyle(color: .secondary))
+                } else {
+                    Label("Processing", systemImage: "circle.fill")
+                        .labelStyle(StatusLabelStyle(color: .green))
+                }
             case .waitingForAudio:
                 VStack(alignment: .leading, spacing: 6) {
                     Label("Waiting for sound", systemImage: "circle.fill")
@@ -203,11 +208,11 @@ extension View {
     }
 
     @ViewBuilder
-    func glassCapsule(tint: Color) -> some View {
+    func glassCapsule(tint: Color?) -> some View {
         if #available(macOS 26, *) {
             glassEffect(.regular.tint(tint).interactive(), in: Capsule())
         } else {
-            background(tint.opacity(0.18), in: Capsule())
+            background((tint ?? .primary).opacity(tint == nil ? 0.08 : 0.18), in: Capsule())
         }
     }
 

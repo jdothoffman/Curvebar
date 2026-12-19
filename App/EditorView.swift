@@ -71,6 +71,8 @@ struct EditorView: View {
                 }
                 Spacer()
                 PresetMenu(controller: controller, profile: profile).fixedSize()
+                CompareButton(isBypassed: $controller.isBypassed)
+                    .disabled(controller.status != .running)
                 Toggle("EQ", isOn: profile.isEnabled).toggleStyle(.switch)
             }
 
@@ -120,6 +122,41 @@ struct EditorView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
+    }
+}
+
+/// Switches between the curve and the original sound as soon as it is pressed. A click stays switched; holding it
+/// switches back on release.
+private struct CompareButton: View {
+    @Binding var isBypassed: Bool
+    @Environment(\.isEnabled) private var isEnabled
+    @GestureState private var isPressed = false
+    @State private var pressedAt = Date.distantPast
+
+    var body: some View {
+        Text("A/B")
+            .fontWeight(.medium)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .glassCapsule(tint: isBypassed ? .accentColor : nil)
+            .contentShape(Capsule())
+            .opacity(isEnabled ? 1 : 0.4)
+            .gesture(
+                DragGesture(minimumDistance: 0).updating($isPressed) { _, isPressed, _ in isPressed = true },
+                isEnabled: isEnabled)
+            .onChange(of: isPressed) {
+                if isPressed {
+                    pressedAt = .now
+                    isBypassed.toggle()
+                } else if Date.now.timeIntervalSince(pressedAt) > 0.4 {
+                    isBypassed.toggle()
+                }
+            }
+            .help("Click to switch between your curve and the original sound, or hold to compare (⌘B)")
+            .accessibilityElement()
+            .accessibilityLabel("Hear original sound")
+            .accessibilityAddTraits(isBypassed ? [.isButton, .isSelected] : .isButton)
+            .accessibilityAction { if isEnabled { isBypassed.toggle() } }
     }
 }
 

@@ -38,9 +38,21 @@ public final class AudioController {
         didSet {
             guard let profile, let current, profile != oldValue, !isLoading else { return }
             store.setProfile(profile, for: current)
-            if profile.settings != oldValue?.settings { pushSettings() }
-            if profile.isEnabled != oldValue?.isEnabled { reconcile() }
+            if profile.settings != oldValue?.settings {
+                isBypassed = false
+                pushSettings()
+            }
+            if profile.isEnabled != oldValue?.isEnabled {
+                isBypassed = false
+                reconcile()
+            }
         }
+    }
+
+    /// Plays the original sound, as loud as the curve makes it, so the two can be compared. The engine keeps running, so
+    /// switching is instant. Not saved. Any edit ends it, since an edit should be heard.
+    public var isBypassed = false {
+        didSet { if isBypassed != oldValue, !isLoading { pushSettings() } }
     }
 
     @ObservationIgnored private let monitor = DeviceMonitor()
@@ -136,6 +148,7 @@ public final class AudioController {
         if device?.uid != current?.uid {
             isLoading = true
             profile = device.map(store.profile(for:))
+            isBypassed = false
             isLoading = false
         }
         current = device
@@ -143,10 +156,16 @@ public final class AudioController {
         reconcile()
     }
 
+    /// What the engine should play now.
+    private var settings: EQSettings? {
+        guard let settings = profile?.settings else { return nil }
+        return isBypassed ? settings.bypassed(sampleRate: current?.sampleRate ?? 48_000) : settings
+    }
+
     private func pushSettings() {
         Task {
             // Read at send time, so the last update of a fast drag always wins.
-            if let settings = profile?.settings { await engine.update(settings) }
+            if let settings { await engine.update(settings) }
         }
     }
 
@@ -187,7 +206,7 @@ public final class AudioController {
         for attempt in 1...3 {
             do {
                 let renderer = try await engine.start(
-                    deviceUID: target.uid, settings: profile?.settings ?? EQSettings(), audible: captureWorks)
+                    deviceUID: target.uid, settings: settings ?? EQSettings(), audible: captureWorks)
                 guard !Task.isCancelled else { return }
                 self.renderer = renderer
                 if !captureWorks {
