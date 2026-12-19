@@ -60,6 +60,18 @@ struct StateTests {
         #expect(names.contains { $0.hasPrefix("profiles-unreadable") } && names.contains("profiles.json"))
     }
 
+    @Test func explanationIsRememberedAndOlderFilesStillLoad() throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let old = #"{"presets": [{"name": "Mine", "bands": [], "gain": 1}], "profiles": {}}"#
+        try Data(old.utf8).write(to: directory.appending(path: "profiles.json"))
+        let store = ProfileStore(directory: directory)
+        #expect(store.presets.map(\.name) == ["Mine"])
+        #expect(!store.hasExplainedCapture)
+        store.setCaptureExplained()
+        store.saveNow()
+        #expect(ProfileStore(directory: directory).hasExplainedCapture)
+    }
+
     @Test func subwooferTurnsOffOnlyTheHighPass() {
         var profile = ProfileStore(directory: directory).profile(for: usb)
         profile.hasSubwoofer = true
@@ -118,6 +130,20 @@ extension StateTests {
         #expect(controller.profile?.presetName == "Test")
         NotificationCenter.default.post(name: .init("NSApplicationWillTerminateNotification"), object: nil)
         #expect(ProfileStore(directory: directory).profile(for: device).balance == 0.5)
+    }
+}
+
+extension StateTests {
+    /// Switches EQ on but never continues, so no tap is made and macOS is never asked for permission.
+    @Test func firstSwitchOnWaitsForTheExplanation() {
+        let controller = AudioController(directory: directory)
+        guard controller.current?.canProcess == true, controller.profile?.isEnabled == false else { return }
+        controller.profile?.isEnabled = true
+        #expect(controller.status == .needsExplanation)
+        controller.retry()
+        #expect(controller.status == .needsExplanation && controller.renderer == nil)
+        controller.profile?.isEnabled = false
+        #expect(controller.status == .off)
     }
 }
 

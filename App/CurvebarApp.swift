@@ -16,7 +16,10 @@ struct CurvebarApp: App {
                     NSApp.setActivationPolicy(.regular)
                     #if DEBUG
                     // `-startProcessing YES` runs the engine without a click, for scripted checks.
-                    if UserDefaults.standard.bool(forKey: "startProcessing") { controller.profile?.isEnabled = true }
+                    if UserDefaults.standard.bool(forKey: "startProcessing") {
+                        controller.profile?.isEnabled = true
+                        controller.continueToPermission()
+                    }
                     #endif
                 }
                 .onDisappear { NSApp.setActivationPolicy(.accessory) }

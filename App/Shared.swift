@@ -125,6 +125,17 @@ struct StatusView: View {
             switch controller.status {
             case .off:
                 EmptyView()
+            case .needsExplanation:
+                // Apple asks for a single button here, not named "Allow", and no way around the system's question.
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("macOS will ask to record your system audio").fontWeight(.semibold)
+                    Text("That’s how Curvebar hears the sound it equalizes. Audio is processed live on this Mac and never saved or sent anywhere. If you don’t allow it, your sound keeps playing as usual, without the EQ.")
+                        .foregroundStyle(.secondary)
+                        .wrapping()
+                    Button("Continue") { controller.continueToPermission() }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.small)
+                }
             case .starting:
                 Text("Starting…").foregroundStyle(.secondary)
             case .running:
@@ -137,7 +148,7 @@ struct StatusView: View {
                     if showsPermissionHelp {
                         Text("If something is playing, Curvebar needs System Audio Recording permission.")
                             .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
+                            .wrapping()
                         HStack {
                             Link("Open Settings", destination: URL(
                                 string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AudioCapture")!)
@@ -153,7 +164,7 @@ struct StatusView: View {
             case .failed(let message):
                 VStack(alignment: .leading, spacing: 6) {
                     Label("Not processing", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
-                    Text(message).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Text(message).foregroundStyle(.secondary).wrapping()
                     Button("Try again") { controller.retry() }.buttonStyle(.link)
                 }
             }
@@ -173,6 +184,12 @@ private struct StatusLabelStyle: LabelStyle {
 }
 
 extension View {
+    /// Shows the whole text over several lines. The least width matters: when a window works out its smallest size,
+    /// text without one wraps a letter per line and makes the window thousands of points tall.
+    func wrapping() -> some View {
+        frame(minWidth: 220, alignment: .leading).fixedSize(horizontal: false, vertical: true)
+    }
+
     /// Glass lens on macOS 26 and later. The window behind it stays opaque.
     @ViewBuilder
     func glassPlate(cornerRadius: CGFloat = 16) -> some View {

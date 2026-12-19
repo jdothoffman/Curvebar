@@ -31,7 +31,7 @@ Targets macOS 14.4 or later. Built with Xcode 27, and with Xcode 26.6 in CI. Old
 
 1. Create `Signing.local.xcconfig` containing `DEVELOPMENT_TEAM = YOURTEAMID`
 2. Open `Curvebar.xcodeproj` and run
-3. Switch on EQ and allow System Audio Recording when macOS asks
+3. Switch on EQ, press Continue, and allow System Audio Recording when macOS asks
 
 `project.yml` generates the Xcode project with [XcodeGen](https://github.com/yonaskolb/XcodeGen). Tests need
 no audio hardware: `cd Core && swift test`.
