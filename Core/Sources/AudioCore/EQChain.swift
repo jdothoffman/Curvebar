@@ -57,13 +57,16 @@ final class EQChain {
         AORendererSetGains(renderer.pointer, gains.left, gains.right)
 
         let bands = Array(settings.bands.prefix(EQSettings.maxBands))
-        let idle = Array(repeating: EQBand(.peak, 1_000, isOn: false), count: EQSettings.maxBands - bands.count)
+        let idle = Array(repeating: EQBand(.peak, 1_000), count: EQSettings.maxBands - bands.count)
         for (slot, band) in (bands + idle + settings.loudnessBands).enumerated() {
-            set(kAUNBandEQParam_FilterType, slot, Float(band.kind.audioUnitType))
+            // The unit glides to new values, but bypassing one band makes them all click. So none ever is: a band that
+            // is off becomes a peak or shelf at 0 dB, which changes nothing.
+            let kind = band.isOn || band.kind.hasGain ? band.kind : .peak
+            set(kAUNBandEQParam_FilterType, slot, Float(kind.audioUnitType))
             set(kAUNBandEQParam_Frequency, slot, Float(min(band.frequency, sampleRate * 0.49)))
-            set(kAUNBandEQParam_Gain, slot, Float(band.gain))
+            set(kAUNBandEQParam_Gain, slot, band.isOn ? Float(band.gain) : 0)
             set(kAUNBandEQParam_Bandwidth, slot, Float(band.bandwidth))
-            set(kAUNBandEQParam_BypassBand, slot, band.isOn ? 0 : 1)
+            set(kAUNBandEQParam_BypassBand, slot, 0)
         }
     }
 

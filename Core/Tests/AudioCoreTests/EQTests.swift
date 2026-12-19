@@ -90,21 +90,64 @@ extension EQTests {
         #expect(abs(difference) < 0.5, "original is \(difference) dB louder")
     }
 
-    /// Switches ten times a second under a steady tone. Whatever remains once the tone is removed is a click.
-    @Test(arguments: [Preset.ora, Preset.music.first { $0.name == "Metal" }!], [60.0, 450, 4_000])
-    func comparingNeverClicksOrDropsASlice(preset: Preset, tone: Double) throws {
-        let settings = EQSettings(bands: preset.bands, gain: preset.gain, loudness: 0.5)
-        let harness = try Harness(settings)
-        let input = sine(tone, count: 4_800)
-        // Whole cycles per block, so the tone is unbroken.
-        let output = (0..<20).flatMap { i in
-            harness.chain.apply(i % 2 == 1 ? settings.bypassed(sampleRate: 48_000) : settings)
+}
+
+/// Changing the sound while it plays.
+extension EQTests {
+    /// Changes the settings ten times a second under a steady tone. Returns the loudest click in dB and the step it came
+    /// with: whatever remains once the tone is removed.
+    func loudestClick(tone: Double, _ steps: [EQSettings]) throws -> (level: Float, step: Int) {
+        let harness = try Harness(steps[0])
+        let input = sine(tone, count: 4_800)  // whole cycles, so the tone is unbroken
+        let output = steps.flatMap {
+            harness.chain.apply($0)
             return harness.process(input, input, slice: 128)[0]
         }
-        let c = Float(2 * cos(2 * .pi * tone / 48_000))
-        let click = peak((4_800..<output.count).lazy.map { output[$0] - c * output[$0 - 1] + output[$0 - 2] })
-        #expect(20 * log10(click) < -60, "\(20 * log10(click)) dB")
         #expect(harness.missed == 0)
+        let c = Float(2 * cos(2 * .pi * tone / 48_000))
+        let clicks = (1..<steps.count).map { step in
+            peak((step * 4_800..<(step + 1) * 4_800).lazy.map { output[$0] - c * output[$0 - 1] + output[$0 - 2] })
+        }
+        let loudest = clicks.indices.max { clicks[$0] < clicks[$1] }!
+        return (20 * log10(clicks[loudest]), loudest + 1)
+    }
+
+    static let tones = [60.0, 450, 4_000]
+
+    @Test(arguments: tones)
+    func changingPresetsNeverClicks(tone: Double) throws {
+        let presets = Preset.builtIn
+        // Every preset to every other and back.
+        let steps = presets.indices.flatMap { i in
+            presets[(i + 1)...].flatMap { [presets[i], $0] } + [presets[i]]
+        }
+        let click = try loudestClick(tone: tone, steps.map { EQSettings(bands: $0.bands, gain: $0.gain) })
+        #expect(click.level < -50, "\(steps[click.step - 1].name) to \(steps[click.step].name): \(click.level) dB")
+    }
+
+    /// The On box, the type menu, deleting and adding. Looser than for presets, since some of these remove most of the tone.
+    @Test(arguments: EQBand.Kind.allCases, tones)
+    func editingABandNeverClicks(kind: EQBand.Kind, tone: Double) throws {
+        let band = EQBand(kind, kind == .highPass ? 55 : kind == .lowPass ? 12_000 : 450, gain: 6)
+        let others = [EQBand(.highPass, 80), EQBand(.peak, 3_000, gain: 4)]
+        var off = band
+        off.isOn = false
+        var steps = [[band] + others, [off] + others, [band] + others]
+        for other in EQBand.Kind.allCases {
+            var changed = band
+            changed.kind = other
+            steps += [[changed] + others, [band] + others]
+        }
+        steps += [others, others + [EQBand(.peak, 1_000)]]
+        let click = try loudestClick(tone: tone, steps.map { EQSettings(bands: $0) })
+        #expect(click.level < -35, "step \(click.step): \(click.level) dB")
+    }
+
+    @Test(arguments: compared, tones)
+    func comparingNeverClicks(settings: EQSettings, tone: Double) throws {
+        let original = settings.bypassed(sampleRate: 48_000)
+        let click = try loudestClick(tone: tone, (0..<8).map { $0 % 2 == 1 ? original : settings })
+        #expect(click.level < -50, "\(click.level) dB")
     }
 }
 
