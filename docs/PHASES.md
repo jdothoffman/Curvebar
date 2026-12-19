@@ -115,8 +115,9 @@ Decisions worth keeping:
       100 Hz, so the app switches its own high pass off
 
 ## Phase 6: App Store
-Project setup is done: sandbox, privacy manifest, icon, archive scheme. Account steps and an older-macOS test
-are open.
+Project setup is done: sandbox, privacy manifest, icon, archive scheme. Account steps
+are open. The app needs macOS 27, the only version it has been tested on.
+- [x] Privacy policy and support links in the app: the editor's sidebar, the panel and the Help menu
 
 ## Phase 7: Ora over Bluetooth
 Already has its own profile, flat and off.

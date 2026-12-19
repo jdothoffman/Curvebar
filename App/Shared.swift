@@ -115,6 +115,16 @@ struct VolumeRow: View {
     }
 }
 
+/// The pages in `site/`. Every version that ships keeps opening these addresses, so they have to stay online.
+enum Website {
+    static let privacy = page("privacy")
+    static let support = page("support")
+
+    private static func page(_ name: String) -> URL {
+        URL(string: "https://brave-pond-0ac30cb0f.3.azurestaticapps.net/\(name)")!
+    }
+}
+
 /// What the engine is doing, and the way out when it's stuck.
 struct StatusView: View {
     let controller: AudioController
@@ -195,35 +205,16 @@ extension View {
         frame(minWidth: 220, alignment: .leading).fixedSize(horizontal: false, vertical: true)
     }
 
-    /// Glass lens on macOS 26 and later. The window behind it stays opaque.
-    @ViewBuilder
+    /// Glass lens. The window behind it stays opaque.
     func glassPlate(cornerRadius: CGFloat = 16) -> some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        if #available(macOS 26, *) {
-            glassEffect(.regular, in: shape)
-        } else {
-            background(Color.primary.opacity(0.05), in: shape)
-                .overlay { shape.strokeBorder(Color.primary.opacity(0.08), lineWidth: 1) }
-        }
+        glassEffect(.regular, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
     }
 
-    @ViewBuilder
     func glassCapsule(tint: Color?) -> some View {
-        if #available(macOS 26, *) {
-            glassEffect(.regular.tint(tint).interactive(), in: Capsule())
-        } else {
-            background((tint ?? .primary).opacity(tint == nil ? 0.08 : 0.18), in: Capsule())
-        }
+        glassEffect(.regular.tint(tint).interactive(), in: Capsule())
     }
 
-    @ViewBuilder
-    func glassButton() -> some View {
-        if #available(macOS 26, *) {
-            buttonStyle(.glass)
-        } else {
-            buttonStyle(.bordered)
-        }
-    }
+    func glassButton() -> some View { buttonStyle(.glass) }
 }
 
 /// Keeps the window solid. Glass is for controls, not for seeing the desktop through the app.
