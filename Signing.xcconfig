@@ -1,3 +1,0 @@
-// Your Apple team ID goes in Signing.local.xcconfig, which git ignores:
-//     DEVELOPMENT_TEAM = ABCDE12345
-#include? "Signing.local.xcconfig"

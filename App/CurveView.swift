@@ -1,46 +1,42 @@
 import AudioCore
 import SwiftUI
 
-/// The EQ curve over a live spectrum. Pass `selection` to make the bands draggable.
+/// The EQ curve over a live spectrum, with a handle to drag for each band.
 struct CurveView: View {
     let controller: AudioController
     @Binding var profile: DeviceProfile
-    var selection: Binding<EQBand.ID?>?
+    @Binding var selection: EQBand.ID?
 
     private static let dbRange = 18.0
     private static let gridFrequencies: [Double] = [20, 50, 100, 200, 500, 1_000, 2_000, 5_000, 10_000, 20_000]
     private static let curveFrequencies = (0...240).map { 20 * pow(1000, Double($0) / 240) }
 
-    private var isEditable: Bool { selection != nil }
-
     var body: some View {
         GeometryReader { proxy in
             let size = proxy.size
             ZStack(alignment: .topLeading) {
-                if controller.current?.isOra == true, isEditable { lowLimit(size) }
+                if controller.current?.isOra == true { lowLimit(size) }
                 grid(size)
                 if let renderer = controller.renderer, let rate = controller.current?.sampleRate {
                     SpectrumView(renderer: renderer, sampleRate: rate)
                 }
                 curve(size)
-                if let selection {
-                    ForEach(Array(profile.bands.enumerated()), id: \.element.id) { index, band in
-                        handle(index, band, size, selection)
-                    }
+                ForEach(Array(profile.bands.enumerated()), id: \.element.id) { index, band in
+                    handle(index, band, size)
                 }
             }
             .contentShape(Rectangle())
             .gesture(
                 SpatialTapGesture(count: 2).onEnded { tap in
-                    guard let selection, profile.bands.count < EQSettings.maxBands else { return }
+                    guard profile.bands.count < EQSettings.maxBands else { return }
                     let band = EQBand(.peak, frequency(tap.location.x, size), gain: gain(tap.location.y, size))
                     profile.bands.append(band)
-                    selection.wrappedValue = band.id
-                }, isEnabled: isEditable)
+                    selection = band.id
+                })
             .coordinateSpace(.named("curve"))
         }
         .opacity(profile.isEnabled ? 1 : 0.5)
-        .accessibilityElement(children: isEditable ? .contain : .ignore)
+        .accessibilityElement(children: .contain)
         .accessibilityLabel("Equalizer curve")
     }
 
@@ -51,7 +47,6 @@ struct CurveView: View {
             for f in Self.gridFrequencies.dropFirst().dropLast() {
                 let line = Path { $0.move(to: CGPoint(x: x(f, size), y: 0)); $0.addLine(to: CGPoint(x: x(f, size), y: size.height)) }
                 context.stroke(line, with: .color(.primary.opacity(0.07)))
-                guard isEditable else { continue }
                 let text = f < 1_000 ? "\(Int(f))" : "\(Int(f / 1_000))k"
                 context.draw(
                     Text(text).font(.caption2).foregroundStyle(.secondary),
@@ -60,7 +55,6 @@ struct CurveView: View {
             for db in stride(from: -12.0, through: 12, by: 6) {
                 let line = Path { $0.move(to: CGPoint(x: 0, y: y(db, size))); $0.addLine(to: CGPoint(x: size.width, y: y(db, size))) }
                 context.stroke(line, with: .color(.primary.opacity(db == 0 ? 0.2 : 0.07)))
-                guard isEditable else { continue }
                 context.draw(
                     Text(db.formatted(.number.sign(strategy: .always(includingZero: false))))
                         .font(.caption2).foregroundStyle(.secondary),
@@ -97,14 +91,14 @@ struct CurveView: View {
         }
         return ZStack {
             fill.fill(.tint.opacity(0.15))
-            line.stroke(.tint, style: StrokeStyle(lineWidth: isEditable ? 2.5 : 2, lineJoin: .round))
+            line.stroke(.tint, style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
         }
         .clipped()
         .accessibilityHidden(true)
     }
 
-    private func handle(_ index: Int, _ band: EQBand, _ size: CGSize, _ selection: Binding<EQBand.ID?>) -> some View {
-        let isSelected = selection.wrappedValue == band.id
+    private func handle(_ index: Int, _ band: EQBand, _ size: CGSize) -> some View {
+        let isSelected = selection == band.id
         let isActive = profile.settings.bands[index].isOn
         return Text("\(index + 1)")
             .font(.caption2.bold().monospacedDigit())
@@ -117,7 +111,7 @@ struct CurveView: View {
             .position(x: x(band.frequency, size), y: y(band.kind.hasGain ? band.gain : 0, size))
             .gesture(
                 DragGesture(minimumDistance: 0, coordinateSpace: .named("curve")).onChanged { drag in
-                    selection.wrappedValue = band.id
+                    selection = band.id
                     guard hypot(drag.translation.width, drag.translation.height) > 2,
                         let i = profile.bands.firstIndex(where: { $0.id == band.id })
                     else { return }
@@ -128,7 +122,7 @@ struct CurveView: View {
             .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
             .accessibilityLabel("Band \(index + 1), \(band.kind.label), \(Int(band.frequency)) hertz")
             .accessibilityValue(band.kind.hasGain ? decibels(band.gain) : "")
-            .accessibilityAction { selection.wrappedValue = band.id }
+            .accessibilityAction { selection = band.id }
             .accessibilityAdjustableAction { direction in
                 guard band.kind.hasGain, let i = profile.bands.firstIndex(where: { $0.id == band.id }) else { return }
                 profile.bands[i].gain = (band.gain + (direction == .increment ? 0.5 : -0.5)).clamped(to: EQBand.gainRange)

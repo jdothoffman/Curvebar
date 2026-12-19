@@ -4,13 +4,14 @@ options:
   deploymentTarget:
     macOS: "14.4"
   createIntermediateGroups: true
-fileGroups: [docs, project.yml]
+# Named one by one: listing the folder would add git-ignored local notes to the project.
+fileGroups: [docs/PHASES.md, project.yml]
 packages:
   Core:
     path: Core
 configFiles:
-  Debug: Signing.xcconfig
-  Release: Signing.xcconfig
+  Debug: App/Signing.xcconfig
+  Release: App/Signing.xcconfig
 settings:
   base:
     SWIFT_VERSION: "6.0"

@@ -175,12 +175,12 @@ private struct StatusLabelStyle: LabelStyle {
 extension View {
     /// Glass lens on macOS 26 and later. The window behind it stays opaque.
     @ViewBuilder
-    func glassPlate(cornerRadius: CGFloat = 16, tint: Color? = nil) -> some View {
+    func glassPlate(cornerRadius: CGFloat = 16) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         if #available(macOS 26, *) {
-            lens(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous), tint: tint, interactive: false)
+            glassEffect(.regular, in: shape)
         } else {
-            let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-            background(tint?.opacity(0.16) ?? Color.primary.opacity(0.05), in: shape)
+            background(Color.primary.opacity(0.05), in: shape)
                 .overlay { shape.strokeBorder(Color.primary.opacity(0.08), lineWidth: 1) }
         }
     }
@@ -188,33 +188,19 @@ extension View {
     @ViewBuilder
     func glassCapsule(tint: Color) -> some View {
         if #available(macOS 26, *) {
-            lens(Capsule(), tint: tint, interactive: true)
+            glassEffect(.regular.tint(tint).interactive(), in: Capsule())
         } else {
             background(tint.opacity(0.18), in: Capsule())
         }
     }
 
     @ViewBuilder
-    func glassButton(prominent: Bool = false) -> some View {
+    func glassButton() -> some View {
         if #available(macOS 26, *) {
-            if prominent {
-                buttonStyle(.glassProminent)
-            } else {
-                buttonStyle(.glass)
-            }
-        } else if prominent {
-            buttonStyle(.borderedProminent)
+            buttonStyle(.glass)
         } else {
             buttonStyle(.bordered)
         }
-    }
-
-    @available(macOS 26, *)
-    private func lens<S: Shape>(_ shape: S, tint: Color?, interactive: Bool) -> some View {
-        var glass = Glass.regular
-        if let tint { glass = glass.tint(tint) }
-        if interactive { glass = glass.interactive() }
-        return glassEffect(glass, in: shape)
     }
 }
 

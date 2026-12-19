@@ -141,9 +141,9 @@ enum MusicScript {
     }
 
     /// Shows the system prompt if the user hasn't answered it yet, and waits for the answer.
-    static func requestPermission(asking: Bool = true) -> OSStatus {
+    static func requestPermission() -> OSStatus {
         let target = NSAppleEventDescriptor(bundleIdentifier: bundleID)
-        return AEDeterminePermissionToAutomateTarget(target.aeDesc, typeWildCard, typeWildCard, asking)
+        return AEDeterminePermissionToAutomateTarget(target.aeDesc, typeWildCard, typeWildCard, true)
     }
 
     static func command(_ id: String) { _ = send("hook", id, nil) }
