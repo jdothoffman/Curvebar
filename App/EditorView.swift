@@ -31,7 +31,19 @@ struct EditorView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                if showsPlayer { PlayerView().padding(10) }
+                VStack(alignment: .leading, spacing: 10) {
+                    if showsPlayer { PlayerView() }
+                    HStack(spacing: 14) {
+                        Link("Privacy Policy", destination: Website.privacy)
+                        Link("Support", destination: Website.support)
+                    }
+                    .buttonStyle(.plain)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 8)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(10)
             }
             .navigationSplitViewColumnWidth(min: 200, ideal: 230)
         } detail: {

@@ -7,7 +7,7 @@ plays and remembers a separate curve for each output. No driver or kernel extens
 
 Built first for the Kanto Ora desktop speakers, and works with any output except aggregate devices.
 
-> Early version, tested on macOS 27 only. See [docs/PHASES.md](docs/PHASES.md) for what's done and what isn't.
+> Early version, for macOS 27 or later. See [docs/PHASES.md](docs/PHASES.md) for what's done and what isn't.
 
 ## Features
 - Parametric EQ with up to 12 bands you drag on a curve, over a live spectrum
@@ -28,7 +28,7 @@ need that permission.
 Audio is processed in memory. It is never saved or sent anywhere.
 
 ## Build
-Targets macOS 14.4 or later. Built with Xcode 27, and with Xcode 26.6 in CI. Older versions are untested.
+Needs macOS 27 or later and Xcode 27.
 
 1. Create `Signing.local.xcconfig` containing `DEVELOPMENT_TEAM = YOURTEAMID`
 2. Open `Curvebar.xcodeproj` and run

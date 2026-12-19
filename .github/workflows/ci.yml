@@ -14,10 +14,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # `xcode-27` is GitHub's macOS 27 machine, the oldest macOS the app supports.
   # No audio hardware needed. The two tests that use the Mac's real output skip themselves if there is none.
   core:
     name: Core tests${{ matrix.suffix }}
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -32,10 +33,9 @@ jobs:
       - run: swift test ${{ matrix.flags }}
         working-directory: Core
 
-  # Glass effects need the macOS 26 SDK, so this can't move to an older runner.
   app:
     name: App build
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7

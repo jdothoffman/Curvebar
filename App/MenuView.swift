@@ -34,9 +34,13 @@ struct MenuView: View {
                 .controlSize(.small)
                 .glassButton()
                 Spacer()
-                Button("Quit") { NSApp.terminate(nil) }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
+                Group {
+                    Link("Privacy Policy", destination: Website.privacy)
+                        .padding(.trailing, 6)
+                    Button("Quit") { NSApp.terminate(nil) }
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
             }
         }
         .padding(12)

@@ -41,6 +41,10 @@ struct CurvebarApp: App {
                     .keyboardShortcut("m")
                 Button("Zoom") { NSApp.keyWindow?.zoom(nil) }
             }
+            CommandGroup(replacing: .help) {
+                Link("Curvebar Support", destination: Website.support)
+                Link("Privacy Policy", destination: Website.privacy)
+            }
         }
 
         MenuBarExtra {
