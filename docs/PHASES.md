@@ -67,9 +67,10 @@ Decisions worth keeping:
 - **The first start waits for a click.** Starting the engine is what brings up macOS's question, so the controller
   holds it until Continue is pressed. That also covers the Ora over USB, whose EQ starts switched on.
 - **EQ off means no tap at all**, so there is no added latency or CPU.
-- **Comparing keeps the engine running and moves the bands to where they do nothing.** Gains go to 0 dB and cutoffs out
-  of hearing. Switching a band off instead clicks, at about -10 dB in an offline test; this stays below -66 dB with every
-  built-in preset. A low-pass band, which none of them use, is louder: -26 to -60 dB.
+- **No band of the audio unit is ever bypassed.** The unit glides to new values by itself, but bypassing one band makes
+  them all click, at about -10 dB in an offline test. Unused and switched-off bands are peaks or shelves at 0 dB instead,
+  which leave the sound exactly as it was. Changing presets now stays below -54 dB. Costs under 0.2% of one core.
+- **Comparing keeps the engine running** and switches every band off that way, so it is instant and does not click.
 - **The Mac can still idle sleep.** An open audio stream normally prevents that.
 - **The callback was C from the start.** `AVAudioUnitEQ` still does the filtering.
 
@@ -99,6 +100,7 @@ Decisions worth keeping:
 - [x] A/B button (⌘B): click to switch between the curve and the original sound, hold to switch only while pressed.
       Not saved, and any edit switches back to the curve
 - [x] The original plays as loud as the curve: within 0.1 dB on K-weighted pink noise for every built-in preset
+- [x] No click when changing presets, or when switching a band on or off, adding or deleting one
 - [~] Dragging, typing, presets and VoiceOver, by hand
 
 ## Phase 5: Ora over USB

@@ -60,8 +60,7 @@ public struct EQSettings: Equatable, Sendable {
         self.loudness = loudness
     }
 
-    /// Quiet listening loses bass first and treble second, so lift both. Always on: at 0 dB they change nothing, and
-    /// switching a band on or off clicks.
+    /// Quiet listening loses bass first and treble second, so lift both.
     var loudnessBands: [EQBand] {
         [EQBand(.lowShelf, 110, gain: 8 * loudness), EQBand(.highShelf, 9_000, gain: 4 * loudness)]
     }
@@ -78,16 +77,10 @@ public struct EQSettings: Equatable, Sendable {
     }
 
     /// The original sound, for comparing. The gain makes it as loud as these settings do, because the louder of two
-    /// sounds always seems better. Bands move to where they change nothing instead of switching off, which clicks.
+    /// sounds always seems better.
     func bypassed(sampleRate: Double) -> EQSettings {
         var original = self
-        for i in original.bands.indices {
-            switch original.bands[i].kind {
-            case .peak, .lowShelf, .highShelf: original.bands[i].gain = 0
-            case .highPass: original.bands[i].frequency = 10
-            case .lowPass: original.bands[i].frequency = sampleRate / 2
-            }
-        }
+        for i in original.bands.indices { original.bands[i].isOn = false }
         original.loudness = 0
         original.gain += loudnessChange(sampleRate: sampleRate)
         return original
