@@ -10,7 +10,9 @@
 		23942A562318F69F7B04E361 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A647C552C5A338EB3E1989D8 /* PrivacyInfo.xcprivacy */; };
 		324C6A8CFC905AF7CCBD3851 /* CurveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86B287AAE6C912DB55BA5E79 /* CurveView.swift */; };
 		3E82B73866422FD16D765670 /* EditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12E9DFB793433D520110221C /* EditorView.swift */; };
+		50A145DFABE2CD4A29C6143E /* PlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF29E3F9E5F5AAC8B0D6E751 /* PlayerView.swift */; };
 		67409D70A4CE18B73277D313 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B2170C04CF68E2313C2B7BBF /* Assets.xcassets */; };
+		9158B0DF0FAB432043470699 /* MusicPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5276E70755122122C755BFC8 /* MusicPlayer.swift */; };
 		953E60A6C61FA62BE476B532 /* AudioCore in Frameworks */ = {isa = PBXBuildFile; productRef = 379301F225FAE5F7A114C356 /* AudioCore */; };
 		A8FAC89FA269CEFBFB51FF19 /* CurvebarApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 945CDB4039524F29FEA07C69 /* CurvebarApp.swift */; };
 		CFEAD68A6F2F0679CD4FA5C1 /* MenuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CC4F3E96A0ED354D0D7D163 /* MenuView.swift */; };
@@ -22,6 +24,7 @@
 		12E9DFB793433D520110221C /* EditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorView.swift; sourceTree = "<group>"; };
 		3890844A92DBE171FA7CB43C /* Curvebar.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Curvebar.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3BBB4A39FD04C092AFE11796 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		5276E70755122122C755BFC8 /* MusicPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicPlayer.swift; sourceTree = "<group>"; };
 		6D4A4E58583023E3D41A6C56 /* Shared.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared.swift; sourceTree = "<group>"; };
 		86B287AAE6C912DB55BA5E79 /* CurveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurveView.swift; sourceTree = "<group>"; };
 		8CC4F3E96A0ED354D0D7D163 /* MenuView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuView.swift; sourceTree = "<group>"; };
@@ -32,7 +35,8 @@
 		B2170C04CF68E2313C2B7BBF /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		BCAAA6CB410907B0AD452FA7 /* PHASES.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = PHASES.md; sourceTree = "<group>"; };
 		FE1FC830D99A3A54BB323489 /* project.yml */ = {isa = PBXFileReference; lastKnownFileType = text.yaml; path = project.yml; sourceTree = "<group>"; };
-		"TEMP_2A703184-5B2A-4B31-B129-A79D5A1CBDEE" /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
+		FF29E3F9E5F5AAC8B0D6E751 /* PlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerView.swift; sourceTree = "<group>"; };
+		"TEMP_C88BFB51-1EC6-4F50-A0F1-41CE26A948CB" /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -85,6 +89,8 @@
 				12E9DFB793433D520110221C /* EditorView.swift */,
 				3BBB4A39FD04C092AFE11796 /* Info.plist */,
 				8CC4F3E96A0ED354D0D7D163 /* MenuView.swift */,
+				5276E70755122122C755BFC8 /* MusicPlayer.swift */,
+				FF29E3F9E5F5AAC8B0D6E751 /* PlayerView.swift */,
 				A647C552C5A338EB3E1989D8 /* PrivacyInfo.xcprivacy */,
 				6D4A4E58583023E3D41A6C56 /* Shared.swift */,
 			);
@@ -99,10 +105,10 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
-		"TEMP_B71158A0-8556-46B7-BB57-9B0E698E4C25" /* audioOS */ = {
+		"TEMP_22633AF2-1588-41A0-B6DE-2D1AA1316B89" /* audioOS */ = {
 			isa = PBXGroup;
 			children = (
-				"TEMP_2A703184-5B2A-4B31-B129-A79D5A1CBDEE" /* Signing.xcconfig */,
+				"TEMP_C88BFB51-1EC6-4F50-A0F1-41CE26A948CB" /* Signing.xcconfig */,
 			);
 			path = audioOS;
 			sourceTree = "<group>";
@@ -187,6 +193,8 @@
 				A8FAC89FA269CEFBFB51FF19 /* CurvebarApp.swift in Sources */,
 				3E82B73866422FD16D765670 /* EditorView.swift in Sources */,
 				CFEAD68A6F2F0679CD4FA5C1 /* MenuView.swift in Sources */,
+				9158B0DF0FAB432043470699 /* MusicPlayer.swift in Sources */,
+				50A145DFABE2CD4A29C6143E /* PlayerView.swift in Sources */,
 				D68C1B653E5CE7BB230D93B6 /* Shared.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -196,7 +204,7 @@
 /* Begin XCBuildConfiguration section */
 		426229BEBFC66148DF537456 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_2A703184-5B2A-4B31-B129-A79D5A1CBDEE" /* Signing.xcconfig */;
+			baseConfigurationReference = "TEMP_C88BFB51-1EC6-4F50-A0F1-41CE26A948CB" /* Signing.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -257,7 +265,7 @@
 		};
 		6CB9B32B7053F85F16370094 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_2A703184-5B2A-4B31-B129-A79D5A1CBDEE" /* Signing.xcconfig */;
+			baseConfigurationReference = "TEMP_C88BFB51-1EC6-4F50-A0F1-41CE26A948CB" /* Signing.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;

@@ -82,6 +82,8 @@ Decisions worth keeping:
       feeds the EQ. Devices with no Mac volume (most displays) say to use their own control
 - [x] Live spectrum, stopped when its window is hidden. CPU about 6% with the editor open, 0.5% closed
 - [x] Drawn curve within 0.5 dB of what `AVAudioUnitEQ` outputs, for every filter type, at 44.1, 48 and 96 kHz
+- [~] Now Playing: Apple Music controls in the editor's sidebar, shown with the music note button (⌥⌘P).
+      Uses Apple events, limited by the sandbox to Music's playback and library-read groups
 - [~] Dragging, typing, presets and VoiceOver, by hand
 
 ## Phase 5: Ora over USB

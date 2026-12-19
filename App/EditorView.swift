@@ -5,9 +5,11 @@ import SwiftUI
 struct EditorView: View {
     @Bindable var controller: AudioController
     @State private var selectedBand: EQBand.ID?
+    @State private var columns = NavigationSplitViewVisibility.automatic
+    @AppStorage(PlayerView.isShownKey) private var showsPlayer = false
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columns) {
             List(selection: Binding(
                 get: { controller.current?.uid },
                 set: { uid in
@@ -28,6 +30,9 @@ struct EditorView: View {
                     }
                 }
             }
+            .safeAreaInset(edge: .bottom) {
+                if showsPlayer { PlayerView().padding(10) }
+            }
             .navigationSplitViewColumnWidth(min: 200, ideal: 230)
         } detail: {
             if let device = controller.current, let profile = Binding($controller.profile) {
@@ -42,6 +47,12 @@ struct EditorView: View {
                 ContentUnavailableView("No output device", systemImage: "speaker.slash")
             }
         }
+        .toolbar {
+            Toggle("Now Playing", systemImage: "music.note", isOn: $showsPlayer)
+                .help(showsPlayer ? "Hide Now Playing" : "Show Now Playing")
+        }
+        // The player lives in the sidebar, so bring that back if it was hidden.
+        .onChange(of: showsPlayer) { if showsPlayer { columns = .all } }
         .toolbarBackground(.windowBackground, for: .windowToolbar)
         .background(Color(nsColor: .windowBackgroundColor))
         .background { OpaqueWindowFix().allowsHitTesting(false) }
