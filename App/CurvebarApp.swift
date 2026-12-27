@@ -10,7 +10,8 @@ struct CurvebarApp: App {
     var body: some Scene {
         Window("Curvebar", id: "editor") {
             EditorView(controller: controller)
-                .frame(minWidth: 820, minHeight: 540)
+                // Wide enough for the sidebar beside a peak band, the band type with the most controls.
+                .frame(minWidth: 980, minHeight: 540)
                 // A menu-bar app normally has no Dock icon or menus; give it both while the editor is open.
                 .onAppear {
                     NSApp.setActivationPolicy(.regular)
@@ -28,7 +29,7 @@ struct CurvebarApp: App {
                 }
                 .background { MinimizeToMenuBar().allowsHitTesting(false) }
         }
-        .defaultSize(width: 960, height: 620)
+        .defaultSize(width: 1000, height: 620)
         .commands {
             CommandGroup(before: .sidebar) {
                 CompareCommand(controller: controller)
