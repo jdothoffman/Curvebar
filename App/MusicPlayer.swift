@@ -21,6 +21,14 @@ struct NowPlaying: Equatable, Sendable {
     }
 }
 
+/// A song found in the Music library.
+struct FoundSong: Identifiable, Sendable {
+    let id: Int
+    let title: String
+    let artist: String
+    let reference: MusicScript.Reference
+}
+
 /// What Apple Music is playing, and its transport. Asks for permission the first time `watch` finds Music open.
 @MainActor @Observable
 final class MusicPlayer {
@@ -31,6 +39,7 @@ final class MusicPlayer {
 
     private(set) var state = State.waiting
     private(set) var artwork: NSImage?
+    private(set) var isShuffling = false
     @ObservationIgnored private var lastTrack: NowPlaying?
     @ObservationIgnored private var announced: NowPlaying?
 
@@ -52,6 +61,33 @@ final class MusicPlayer {
     func next() { perform("Next") }
     /// Restarts the song, or goes to the one before if it has only just begun.
     func previous() { perform("Back") }
+
+    func toggleShuffle() {
+        let isOn = !isShuffling
+        isShuffling = isOn
+        Task {
+            await MusicScript.run { MusicScript.setShuffle(isOn) }
+            await refresh()
+        }
+    }
+
+    /// Songs in the user's own library. The rest of Apple Music can only be searched in Music itself.
+    func search(_ term: String) async -> [FoundSong] {
+        await MusicScript.run { MusicScript.search(term) }
+    }
+
+    func play(_ song: FoundSong) {
+        Task {
+            await MusicScript.run { MusicScript.play(song.reference) }
+            await refresh()
+        }
+    }
+
+    func searchInMusic(_ term: String) {
+        var link = URLComponents(string: "music://music.apple.com/search")!
+        link.queryItems = [URLQueryItem(name: "term", value: term)]
+        if let url = link.url { NSWorkspace.shared.open(url) }
+    }
 
     func openMusic() {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: MusicScript.bundleID) else { return }
@@ -75,6 +111,7 @@ final class MusicPlayer {
             show(status == OSStatus(procNotFound) ? .musicClosed : .noAccess)
             return
         }
+        isShuffling = await MusicScript.run { MusicScript.isShuffling() }
         guard var now = await MusicScript.run({ MusicScript.nowPlaying() }) else {
             show(.stopped)
             return
@@ -146,6 +183,35 @@ enum MusicScript {
         return AEDeterminePermissionToAutomateTarget(target.aeDesc, typeWildCard, typeWildCard, true)
     }
 
+    /// Music's own pointer to a track. Never changed after it arrives, so it can cross to the script queue.
+    struct Reference: @unchecked Sendable {
+        fileprivate let descriptor: NSAppleEventDescriptor
+    }
+
+    static func isShuffling() -> Bool { get(property("pShE"))?.booleanValue ?? false }
+
+    static func setShuffle(_ isOn: Bool) {
+        _ = send("core", "setd", property("pShE"), ["data": NSAppleEventDescriptor(boolean: isOn)])
+    }
+
+    /// The first few matches by title, artist or album. Each one costs two more events, hence the limit.
+    static func search(_ term: String, limit: Int = 10) -> [FoundSong] {
+        let library = specifier("cLiP", form: "indx", key: NSAppleEventDescriptor(int32: 1), of: .null())
+        let parameters = ["pTrm": NSAppleEventDescriptor(string: term), "pAre": NSAppleEventDescriptor(enumCode: code("kAll"))]
+        guard let found = send("hook", "Srch", library, parameters), found.descriptorType == code("list"),
+            found.numberOfItems > 0
+        else { return [] }
+        return (1...min(found.numberOfItems, limit)).compactMap { index in
+            guard let track = found.atIndex(index), let title = get(property("pnam", of: track))?.stringValue
+            else { return nil }
+            return FoundSong(
+                id: index, title: title, artist: get(property("pArt", of: track))?.stringValue ?? "",
+                reference: Reference(descriptor: track))
+        }
+    }
+
+    static func play(_ song: Reference) { _ = send("hook", "Play", song.descriptor) }
+
     static func command(_ id: String) { _ = send("hook", id, nil) }
 
     /// Nil when stopped. The title is empty if Music is playing something it can't describe.
@@ -168,11 +234,14 @@ enum MusicScript {
 
     private static func get(_ object: NSAppleEventDescriptor) -> NSAppleEventDescriptor? { send("core", "getd", object) }
 
-    private static func send(_ suite: String, _ id: String, _ object: NSAppleEventDescriptor?) -> NSAppleEventDescriptor? {
+    private static func send(
+        _ suite: String, _ id: String, _ object: NSAppleEventDescriptor?, _ parameters: [String: NSAppleEventDescriptor] = [:]
+    ) -> NSAppleEventDescriptor? {
         let event = NSAppleEventDescriptor(
             eventClass: code(suite), eventID: code(id), targetDescriptor: NSAppleEventDescriptor(bundleIdentifier: bundleID),
             returnID: AEReturnID(kAutoGenerateReturnID), transactionID: AETransactionID(kAnyTransactionID))
         if let object { event.setParam(object, forKeyword: code("----")) }
+        for (key, value) in parameters { event.setParam(value, forKeyword: code(key)) }
         guard let reply = try? event.sendEvent(options: [.waitForReply, .neverInteract], timeout: 3),
             reply.paramDescriptor(forKeyword: code("errn"))?.int32Value ?? 0 == 0
         else { return nil }

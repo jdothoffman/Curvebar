@@ -95,6 +95,8 @@ Decisions worth keeping:
 - [x] Drawn curve within 0.5 dB of what `AVAudioUnitEQ` outputs, for every filter type, at 44.1, 48 and 96 kHz
 - [x] Now Playing: Apple Music controls in the editor's sidebar, shown with the music note button (⌥⌘P).
       Uses Apple events, limited by the sandbox to Music's playback and library-read groups
+- [~] Shuffle and search in Now Playing. Search covers the user's own library; the rest of Apple Music opens in
+      Music, because searching it here would need network access
 - [x] The first time EQ is switched on, the panel and editor explain the recording permission before macOS asks.
       `-profileFolder` with a new name shows it again
 - [x] A/B button (⌘B): click to switch between the curve and the original sound, hold to switch only while pressed.

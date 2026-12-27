@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// What Apple Music is playing, with previous, play and next. Sits at the foot of the editor's sidebar.
+/// What Apple Music is playing, with shuffle, previous, play, next and search. Sits at the foot of the editor's sidebar.
 struct PlayerView: View {
     /// Whether the editor shows the player. Off until asked for, because showing it asks for access to Music.
     static let isShownKey = "showsNowPlaying"
@@ -18,6 +18,7 @@ struct PlayerCard: View {
     let player: MusicPlayer
     let state: MusicPlayer.State
     let artwork: NSImage?
+    @State private var isSearching = false
 
     var body: some View {
         content
@@ -98,11 +99,19 @@ struct PlayerCard: View {
     }
 
     private func transport(isPlaying: Bool) -> some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 5) {
+            button("Shuffle", "shuffle", .callout) { player.toggleShuffle() }
+                .foregroundStyle(player.isShuffling ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                .accessibilityAddTraits(player.isShuffling ? .isSelected : [])
             button("Previous", "backward.fill", .callout) { player.previous() }
             button(isPlaying ? "Pause" : "Play", isPlaying ? "pause.fill" : "play.fill", .title3) { player.playPause() }
                 .contentTransition(.symbolEffect(.replace))
             button("Next", "forward.fill", .callout) { player.next() }
+            button("Search", "magnifyingglass", .callout) { isSearching = true }
+                .foregroundStyle(.secondary)
+                .popover(isPresented: $isSearching, arrowEdge: .trailing) {
+                    MusicSearch(player: player) { isSearching = false }
+                }
         }
         .frame(maxWidth: .infinity)
     }
@@ -127,5 +136,77 @@ struct PlayerCard: View {
             .frame(height: 2)
             .accessibilityHidden(true)
         }
+    }
+}
+
+/// Finds a song in the user's library and plays it, or hands the search over to Music.
+struct MusicSearch: View {
+    let player: MusicPlayer
+    let close: () -> Void
+    @State private var text = ""
+    @State private var songs: [FoundSong] = []
+    /// The term `songs` belongs to.
+    @State private var searched = ""
+    @FocusState private var isFocused: Bool
+
+    private var term: String { text.trimmingCharacters(in: .whitespaces) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            TextField("Search your library", text: $text)
+                .textFieldStyle(.roundedBorder)
+                .focused($isFocused)
+                .onSubmit { if searched == term, let first = songs.first { play(first) } }
+            if term.count > 1 {
+                if searched != term {
+                    Text("Searching…").foregroundStyle(.secondary)
+                } else if songs.isEmpty {
+                    Text("No songs found in your library").foregroundStyle(.secondary)
+                }
+                ForEach(songs) { song in
+                    Button { play(song) } label: {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(song.title)
+                            Text(song.artist).font(.caption).foregroundStyle(.secondary)
+                        }
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                Divider()
+                Button("Search All of Apple Music…") {
+                    player.searchInMusic(term)
+                    close()
+                }
+                .controlSize(.small)
+                .help("Opens the search in Music")
+            }
+        }
+        .font(.callout)
+        .padding(12)
+        .frame(width: 260)
+        .onAppear { isFocused = true }
+        .task(id: term) {
+            // One letter matches most of a library.
+            guard term.count > 1 else {
+                songs = []
+                searched = ""
+                return
+            }
+            // Waits for a pause in the typing.
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            let found = await player.search(term)
+            guard !Task.isCancelled else { return }
+            songs = found
+            searched = term
+        }
+    }
+
+    private func play(_ song: FoundSong) {
+        player.play(song)
+        close()
     }
 }

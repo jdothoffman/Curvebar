@@ -15,7 +15,7 @@ Built first for the Kanto Ora desktop speakers, and works with any output except
 - Music presets from Hip-Hop to Classical, plus your own
 - Volume, gain with a limiter, loudness and balance
 - An A/B button that plays the original sound at the same loudness, so you can judge the EQ fairly
-- Optional Now Playing controls for Apple Music in the editor
+- Optional Now Playing controls for Apple Music in the editor, with shuffle and a search of your library
 
 ## How it works
 A Core Audio process tap captures other apps' sound and mutes the original. A C callback runs it through
