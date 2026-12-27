@@ -5,6 +5,7 @@ import SwiftUI
 @main
 struct CurvebarApp: App {
     @State private var controller = AudioController(directory: Self.dataDirectory)
+    @State private var loginItem = LoginItem()
     @AppStorage(PlayerView.isShownKey) private var showsPlayer = false
 
     var body: some Scene {
@@ -31,6 +32,7 @@ struct CurvebarApp: App {
         }
         .defaultSize(width: 1000, height: 620)
         .commands {
+            CommandGroup(after: .appInfo) { LoginItemToggle(loginItem: loginItem) }
             CommandGroup(before: .sidebar) {
                 CompareCommand(controller: controller)
                 Button(showsPlayer ? "Hide Now Playing" : "Show Now Playing") { showsPlayer.toggle() }
