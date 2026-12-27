@@ -11,6 +11,7 @@
 		324C6A8CFC905AF7CCBD3851 /* CurveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86B287AAE6C912DB55BA5E79 /* CurveView.swift */; };
 		3E82B73866422FD16D765670 /* EditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12E9DFB793433D520110221C /* EditorView.swift */; };
 		50A145DFABE2CD4A29C6143E /* PlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF29E3F9E5F5AAC8B0D6E751 /* PlayerView.swift */; };
+		5EA96571AC0BFEB9DC5EC76D /* LoginItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331FF93DD4E1563776F41B75 /* LoginItem.swift */; };
 		67409D70A4CE18B73277D313 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B2170C04CF68E2313C2B7BBF /* Assets.xcassets */; };
 		9158B0DF0FAB432043470699 /* MusicPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5276E70755122122C755BFC8 /* MusicPlayer.swift */; };
 		953E60A6C61FA62BE476B532 /* AudioCore in Frameworks */ = {isa = PBXBuildFile; productRef = 379301F225FAE5F7A114C356 /* AudioCore */; };
@@ -22,6 +23,7 @@
 /* Begin PBXFileReference section */
 		00907C7BAAC14AAFC2B71078 /* Core */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Core; path = Core; sourceTree = SOURCE_ROOT; };
 		12E9DFB793433D520110221C /* EditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorView.swift; sourceTree = "<group>"; };
+		331FF93DD4E1563776F41B75 /* LoginItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginItem.swift; sourceTree = "<group>"; };
 		3890844A92DBE171FA7CB43C /* Curvebar.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Curvebar.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3BBB4A39FD04C092AFE11796 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		5276E70755122122C755BFC8 /* MusicPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicPlayer.swift; sourceTree = "<group>"; };
@@ -86,6 +88,7 @@
 				86B287AAE6C912DB55BA5E79 /* CurveView.swift */,
 				12E9DFB793433D520110221C /* EditorView.swift */,
 				3BBB4A39FD04C092AFE11796 /* Info.plist */,
+				331FF93DD4E1563776F41B75 /* LoginItem.swift */,
 				8CC4F3E96A0ED354D0D7D163 /* MenuView.swift */,
 				5276E70755122122C755BFC8 /* MusicPlayer.swift */,
 				FF29E3F9E5F5AAC8B0D6E751 /* PlayerView.swift */,
@@ -183,6 +186,7 @@
 				324C6A8CFC905AF7CCBD3851 /* CurveView.swift in Sources */,
 				A8FAC89FA269CEFBFB51FF19 /* CurvebarApp.swift in Sources */,
 				3E82B73866422FD16D765670 /* EditorView.swift in Sources */,
+				5EA96571AC0BFEB9DC5EC76D /* LoginItem.swift in Sources */,
 				CFEAD68A6F2F0679CD4FA5C1 /* MenuView.swift in Sources */,
 				9158B0DF0FAB432043470699 /* MusicPlayer.swift in Sources */,
 				50A145DFABE2CD4A29C6143E /* PlayerView.swift in Sources */,

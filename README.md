@@ -15,6 +15,7 @@ Built first for the Kanto Ora desktop speakers, and works with any output except
 - Music presets from Hip-Hop to Classical, plus your own
 - Volume, gain with a limiter, loudness and balance
 - An A/B button that plays the original sound at the same loudness, so you can judge the EQ fairly
+- Optional launch at login, in the Curvebar menu while the editor is open
 - Optional Now Playing controls for Apple Music in the editor, with shuffle and a search of your library
 
 ## How it works
