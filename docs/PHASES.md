@@ -63,7 +63,8 @@ Launch argument `-profileFolder DevTest` keeps real profiles out of the way. In 
 Decisions worth keeping:
 - **The original stays audible until the tap delivers real sound.** A tap without permission returns
   silence, so muting first could leave the Mac mute. If the tap later stays silent for 5 seconds while another
-  app is playing, the engine starts over the same way.
+  app is playing, the original is made audible again until sound returns, without restarting the engine. A paused song
+  looks the same if another app holds the output open. The status then only changes if no app that was playing has stopped.
 - **The first start waits for a click.** Starting the engine is what brings up macOS's question, so the controller
   holds it until Continue is pressed. That also covers the Ora over USB, whose EQ starts switched on.
 - **EQ off means no tap at all**, so there is no added latency or CPU.

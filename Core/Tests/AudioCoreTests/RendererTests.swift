@@ -1,4 +1,5 @@
 import Foundation
+import RenderCore
 import Testing
 
 @testable import AudioCore
@@ -53,7 +54,7 @@ struct RendererTests {
         /// The check, counted from 1, at which capture is called lost.
         func lostAt(_ checks: [(heard: Bool, playing: Bool)]) -> Int? {
             var detector = LostCaptureDetector()
-            return checks.firstIndex { detector.isLost(heardSound: $0.heard, othersArePlaying: $0.playing) }.map { $0 + 1 }
+            return checks.firstIndex { detector.isLost(heardSound: $0.heard, playing: $0.playing ? [1] : []) }.map { $0 + 1 }
         }
         let deaf = (heard: false, playing: true), paused = (heard: false, playing: false), music = (heard: true, playing: true)
         let limit = LostCaptureDetector.checksNeeded
@@ -63,6 +64,53 @@ struct RendererTests {
         let gap = Array(repeating: deaf, count: limit - 1)
         #expect(lostAt(gap + [music] + gap + [paused] + gap) == nil)
         #expect(lostAt(gap + [music] + gap + [deaf]) == 2 * limit)
+        // If Core Audio won't say who is playing, the original still has to come back.
+        var detector = LostCaptureDetector()
+        #expect((1...limit).map { _ in detector.isLost(heardSound: false, playing: nil) }.last == true)
+    }
+
+    @Test func pauseIsToldApartFromLostCapture() {
+        let music: UInt32 = 1, holder: UInt32 = 2, other: UInt32 = 3
+        var detector = LostCaptureDetector()
+        #expect(!detector.looksPaused(playing: [holder]))  // never heard anything
+        _ = detector.isLost(heardSound: true, playing: [music, holder])
+        // Music closes its output a moment after the pause. The original comes back all the same.
+        let checks = [[music, holder], [holder], [holder], [holder], [holder]].map { (playing: Set<UInt32>) in
+            detector.isLost(heardSound: false, playing: playing)
+        }
+        #expect(checks == [false, false, false, false, true])
+        #expect(detector.looksPaused(playing: [holder]))
+        #expect(!detector.looksPaused(playing: [music, holder]))  // playing again, but unheard
+        #expect(!detector.looksPaused(playing: [holder, other]))
+        #expect(!detector.looksPaused(playing: nil))
+    }
+
+    @Test func appsThatStartBetweenRefreshesAreKnown() {
+        let music: UInt32 = 1, holder: UInt32 = 2
+        var detector = LostCaptureDetector()
+        _ = detector.isLost(heardSound: true, playing: [holder])
+        _ = detector.isLost(heardSound: true, playing: [music, holder])  // not read this time
+        _ = detector.isLost(heardSound: false, playing: [music, holder])
+        #expect(detector.looksPaused(playing: [holder]))
+    }
+
+    @Test func playingAppsAreRarelyReadWhileSoundArrives() {
+        var detector = LostCaptureDetector(), reads = 0
+        func read() -> Set<UInt32> { reads += 1; return [1] }
+        for _ in 0..<30 { _ = detector.isLost(heardSound: true, playing: read()) }
+        #expect(reads == 30 / LostCaptureDetector.checksPerRefresh)
+    }
+
+    @Test func reopenedGatePlaysAgain() throws {
+        let harness = try Harness()
+        let input = sine(440, count: 4_800), renderer = harness.chain.renderer.pointer
+        AORendererSetOutputEnabled(renderer, false)
+        _ = harness.process(input, input)
+        #expect(peak(harness.process(input, input)[0]) == 0)
+        AORendererSetOutputEnabled(renderer, true)
+        _ = harness.process(input, input)
+        #expect(peak(harness.process(input, input)[0]) > 0.2)
+        #expect(harness.missed == 0)
     }
 
     @Test func microphoneStreamsAreIgnored() throws {

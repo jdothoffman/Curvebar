@@ -45,7 +45,17 @@ actor TapEngine {
 
     /// Whether the original is muted with nothing arriving to replace it. Ask about once a second.
     func captureIsLost() -> Bool {
-        detector.isLost(heardSound: heardSound(), othersArePlaying: HAL.othersArePlaying())
+        detector.isLost(heardSound: heardSound(), playing: HAL.othersPlaying())
+    }
+
+    /// The reverse of `takeOver`, without stopping: the original is audible again and ours fades out.
+    func giveBack() throws {
+        try session?.giveBack()
+    }
+
+    /// Whether the silence is explained by an app that stopped playing.
+    func looksPaused() -> Bool {
+        detector.looksPaused(playing: HAL.othersPlaying())
     }
 
     /// Whether the tap has delivered any sound since this was last asked.
@@ -60,12 +70,34 @@ actor TapEngine {
 struct LostCaptureDetector {
     /// Long enough to sit through a gap between songs or a stream that is still loading.
     static let checksNeeded = 5
+    /// While sound arrives, the list of playing apps is refreshed only this often, because reading it is slow.
+    static let checksPerRefresh = 10
     private var silentChecks = 0
+    private var heardChecks = 0
+    /// The apps that had their output running around the time sound was last heard.
+    private var sources: Set<AudioObjectID> = []
 
-    /// Call about once a second.
-    mutating func isLost(heardSound: Bool, othersArePlaying: @autoclosure () -> Bool) -> Bool {
-        silentChecks = !heardSound && othersArePlaying() ? silentChecks + 1 : 0
+    /// Call about once a second. `playing` is nil if Core Audio won't say, which counts as playing.
+    mutating func isLost(heardSound: Bool, playing: @autoclosure () -> Set<AudioObjectID>?) -> Bool {
+        if heardSound {
+            if heardChecks % Self.checksPerRefresh == 0 { sources = playing() ?? [] }
+            heardChecks += 1
+            silentChecks = 0
+            return false
+        }
+        let playing = playing()
+        // Catches an app that started since the last refresh.
+        if heardChecks > 0 { sources.formUnion(playing ?? []) }
+        heardChecks = 0
+        silentChecks = playing?.isEmpty == true ? 0 : silentChecks + 1
         return silentChecks >= Self.checksNeeded
+    }
+
+    /// Whether an app that was playing has stopped and no other has started. A paused app closes its output, but one
+    /// we can no longer hear keeps it running. Only good enough for the status, never for muting the original.
+    func looksPaused(playing: Set<AudioObjectID>?) -> Bool {
+        guard let playing else { return false }
+        return playing.isStrictSubset(of: sources)
     }
 }
 
@@ -123,15 +155,25 @@ final class TapSession {
     deinit { invalidate() }
 
     func takeOver() throws {
-        description.muteBehavior = .mutedWhenTapped
+        try setMuteBehavior(.mutedWhenTapped, "Mute original sound")
+        AORendererSetOutputEnabled(chain.renderer.pointer, true)
+        log.info("Took over playback")
+    }
+
+    func giveBack() throws {
+        try setMuteBehavior(.unmuted, "Unmute original sound")
+        AORendererSetOutputEnabled(chain.renderer.pointer, false)
+        log.info("Gave the original sound back")
+    }
+
+    private func setMuteBehavior(_ behavior: CATapMuteBehavior, _ operation: String) throws {
+        description.muteBehavior = behavior
         var address = HAL.address(kAudioTapPropertyDescription)
         var value = Unmanaged.passUnretained(description)
         try check(
             AudioObjectSetPropertyData(
                 tap, &address, 0, nil, UInt32(MemoryLayout<Unmanaged<CATapDescription>>.size), &value),
-            "Mute original sound")
-        AORendererSetOutputEnabled(chain.renderer.pointer, true)
-        log.info("Took over playback")
+            operation)
     }
 
     func invalidate() {
