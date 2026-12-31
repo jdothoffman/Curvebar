@@ -201,6 +201,21 @@ public final class AudioController {
         }
     }
 
+    /// Takes over again as soon as sound arrives. Until then the status only changes if this doesn't look like a pause.
+    private func waitForSoundToReturn() async throws {
+        var polls = 0
+        while try await !engine.takeOver() {
+            if polls % 40 == 0 {  // every 2 seconds
+                let wanted: Status = await engine.looksPaused() ? .running : .waitingForAudio
+                try Task.checkCancellation()
+                if status != wanted { status = wanted }
+            }
+            polls += 1
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        try Task.checkCancellation()
+    }
+
     private func run(_ target: Target) async {
         // A device that just appeared, Bluetooth above all, can refuse the first attempt.
         for attempt in 1...3 {
@@ -217,16 +232,20 @@ public final class AudioController {
                     guard !Task.isCancelled else { return }
                     captureWorks = true
                 }
-                status = .running
-                repeat {
-                    try await Task.sleep(for: .seconds(1), tolerance: .milliseconds(250))
-                } while await !engine.captureIsLost()
-                guard !Task.isCancelled else { return }
-                // Start again with the original audible, and wait for sound as if for the first time.
-                log.error("Other apps are playing but the tap is silent. Giving the original sound back.")
-                captureWorks = false
-                reconcile(force: true)
-                return
+                while true {
+                    if status != .running { status = .running }
+                    repeat {
+                        try await Task.sleep(for: .seconds(1), tolerance: .milliseconds(250))
+                    } while await !engine.captureIsLost()
+                    guard !Task.isCancelled else { return }
+                    // Permission may be gone, or the music is paused while another app holds the output open. Making the
+                    // original audible is right either way, and can't be heard if it is only a pause.
+                    log.info("Other apps are playing but the tap is silent.")
+                    captureWorks = false
+                    try await engine.giveBack()
+                    try await waitForSoundToReturn()
+                    captureWorks = true
+                }
             } catch {
                 guard !Task.isCancelled else { return }
                 log.error("Attempt \(attempt): \(error.localizedDescription)")
