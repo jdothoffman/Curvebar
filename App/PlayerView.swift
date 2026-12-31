@@ -33,6 +33,12 @@ struct PlayerCard: View {
 
     @ViewBuilder private var content: some View {
         switch state {
+        case .waiting, .stopped, .musicClosed:
+            if player.isOpening {
+                Text("Opening Music…").font(.callout).foregroundStyle(.secondary)
+            } else {
+                idle
+            }
         case .track(let now):
             VStack(spacing: 6) {
                 HStack(spacing: 10) {
@@ -46,6 +52,17 @@ struct PlayerCard: View {
                 }
                 transport(isPlaying: now.isPlaying)
             }
+        case .noAccess:
+            message("Curvebar needs permission to control Music") {
+                Link("Open Settings", destination: URL(
+                    string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")!)
+            }
+        }
+    }
+
+    /// Nothing to show yet, but Play and Shuffle still work: they open Music first if they have to.
+    @ViewBuilder private var idle: some View {
+        switch state {
         case .waiting:
             Text("Connecting to Music…").font(.callout).foregroundStyle(.secondary)
         case .stopped:
@@ -54,12 +71,19 @@ struct PlayerCard: View {
                 transport(isPlaying: false)
             }
         case .musicClosed:
-            message("Music isn’t open") { Button("Open Music") { player.openMusic() } }
-        case .noAccess:
-            message("Curvebar needs permission to control Music") {
-                Link("Open Settings", destination: URL(
-                    string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")!)
+            VStack(spacing: 6) {
+                HStack {
+                    Text("Music isn’t open").font(.callout).foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
+                    Button("Open") { player.openMusic() }
+                        .controlSize(.small)
+                        .accessibilityLabel("Open Music")
+                        .help("Open Music")
+                }
+                transport(isPlaying: false, isOpen: false)
             }
+        case .track, .noAccess:
+            EmptyView()
         }
     }
 
@@ -98,20 +122,25 @@ struct PlayerCard: View {
         .font(.callout)
     }
 
-    private func transport(isPlaying: Bool) -> some View {
+    private func transport(isPlaying: Bool, isOpen: Bool = true) -> some View {
         HStack(spacing: 5) {
-            button("Shuffle", "shuffle", .callout) { player.toggleShuffle() }
-                .foregroundStyle(player.isShuffling ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                .accessibilityAddTraits(player.isShuffling ? .isSelected : [])
-            button("Previous", "backward.fill", .callout) { player.previous() }
-            button(isPlaying ? "Pause" : "Play", isPlaying ? "pause.fill" : "play.fill", .title3) { player.playPause() }
+            button(isOpen ? "Shuffle" : "Shuffle Library", "shuffle", .callout) {
+                if isOpen { player.toggleShuffle() } else { player.openMusicAndPlay(shuffled: true) }
+            }
+                .foregroundStyle(isOpen && player.isShuffling ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                .accessibilityAddTraits(isOpen && player.isShuffling ? .isSelected : [])
+            button("Previous", "backward.fill", .callout) { player.previous() }.disabled(!isOpen)
+            button(isPlaying ? "Pause" : "Play", isPlaying ? "pause.fill" : "play.fill", .title3) {
+                if isOpen { player.playPause() } else { player.openMusicAndPlay() }
+            }
                 .contentTransition(.symbolEffect(.replace))
-            button("Next", "forward.fill", .callout) { player.next() }
+            button("Next", "forward.fill", .callout) { player.next() }.disabled(!isOpen)
             button("Search", "magnifyingglass", .callout) { isSearching = true }
                 .foregroundStyle(.secondary)
                 .popover(isPresented: $isSearching, arrowEdge: .trailing) {
                     MusicSearch(player: player) { isSearching = false }
                 }
+                .disabled(!isOpen)
         }
         .frame(maxWidth: .infinity)
     }

@@ -40,6 +40,8 @@ final class MusicPlayer {
     private(set) var state = State.waiting
     private(set) var artwork: NSImage?
     private(set) var isShuffling = false
+    /// Music is being opened to play something.
+    private(set) var isOpening = false
     @ObservationIgnored private var lastTrack: NowPlaying?
     @ObservationIgnored private var announced: NowPlaying?
 
@@ -89,9 +91,57 @@ final class MusicPlayer {
         if let url = link.url { NSWorkspace.shared.open(url) }
     }
 
+    /// Opens Music behind the other windows.
     func openMusic() {
-        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: MusicScript.bundleID) else { return }
-        NSWorkspace.shared.openApplication(at: url, configuration: .init())
+        Task {
+            await launchMusic(inFront: false)
+            await refresh()
+        }
+    }
+
+    /// Opens Music behind the other windows and starts playing, or shuffles the whole library. Right after opening, Music
+    /// may have nothing to play. Then it comes to the front, so a song can be picked there.
+    func openMusicAndPlay(shuffled: Bool = false) {
+        guard !isOpening else { return }
+        isOpening = true
+        Task {
+            if await launchMusic(inFront: false), await startPlaying(shuffled: shuffled) == false {
+                await launchMusic(inFront: true)
+            }
+            isOpening = false
+            await refresh()
+        }
+    }
+
+    @discardableResult
+    private func launchMusic(inFront: Bool) async -> Bool {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: MusicScript.bundleID) else { return false }
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = inFront
+        return (try? await NSWorkspace.shared.openApplication(at: url, configuration: configuration)) != nil
+    }
+
+    /// Music needs a moment after opening before it listens, so this keeps trying for a while. Nil without permission.
+    private func startPlaying(shuffled: Bool) async -> Bool? {
+        var checks = 0
+        for _ in 0..<9 {
+            let status = await MusicScript.run { MusicScript.requestPermission() }
+            if status == noErr {
+                // Asked again only every 3 seconds, because a streamed song can take a moment and shuffling again would
+                // skip it. "Play", not "PlayPause", so asking again can't pause it.
+                if checks % 3 == 0 {
+                    await MusicScript.run {
+                        if shuffled { MusicScript.shuffleLibrary() } else { MusicScript.command("Play") }
+                    }
+                }
+                checks += 1
+            } else if status != OSStatus(procNotFound) {
+                return nil
+            }
+            try? await Task.sleep(for: .seconds(1))
+            if status == noErr, await MusicScript.run({ MusicScript.nowPlaying() })?.isPlaying == true { return true }
+        }
+        return false
     }
 
     private func perform(_ command: String) {
@@ -196,7 +246,6 @@ enum MusicScript {
 
     /// The first few matches by title, artist or album. Each one costs two more events, hence the limit.
     static func search(_ term: String, limit: Int = 10) -> [FoundSong] {
-        let library = specifier("cLiP", form: "indx", key: NSAppleEventDescriptor(int32: 1), of: .null())
         let parameters = ["pTrm": NSAppleEventDescriptor(string: term), "pAre": NSAppleEventDescriptor(enumCode: code("kAll"))]
         guard let found = send("hook", "Srch", library, parameters), found.descriptorType == code("list"),
             found.numberOfItems > 0
@@ -208,6 +257,16 @@ enum MusicScript {
                 id: index, title: title, artist: get(property("pArt", of: track))?.stringValue ?? "",
                 reference: Reference(descriptor: track))
         }
+    }
+
+    /// The user's whole library.
+    private static var library: NSAppleEventDescriptor {
+        specifier("cLiP", form: "indx", key: NSAppleEventDescriptor(int32: 1), of: .null())
+    }
+
+    static func shuffleLibrary() {
+        setShuffle(true)
+        _ = send("hook", "Play", library)
     }
 
     static func play(_ song: Reference) { _ = send("hook", "Play", song.descriptor) }
