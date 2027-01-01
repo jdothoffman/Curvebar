@@ -10,12 +10,16 @@ actor TapEngine {
     private let queue = DispatchSerialQueue(label: "app.curvebar.engine", qos: .userInitiated)
     nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
 
+    private let lock = EngineLock()
     private var session: TapSession?
     private var detector = LostCaptureDetector()
 
-    /// With `audible` false the original sound keeps playing and ours stays silent until `takeOver`.
+    /// Reserves the EQ for this copy of the app until `stop`. False if another copy has it.
+    func claim() -> Bool { lock.acquire() }
+
+    /// Call `claim` first. With `audible` false the original sound keeps playing and ours stays silent until `takeOver`.
     func start(deviceUID: String, settings: EQSettings, audible: Bool) async throws -> Renderer {
-        await stop()
+        await endSession()
         // Otherwise our always-running stream would keep the Mac from idle sleeping.
         try? HAL.set(HAL.system, kAudioHardwarePropertySleepingIsAllowed, to: UInt32(1))
         let session = try TapSession(deviceUID: deviceUID, settings: settings, audible: audible)
@@ -25,6 +29,12 @@ actor TapEngine {
     }
 
     func stop() async {
+        await endSession()
+        // Another start may have begun during the fade-out.
+        if session == nil { lock.release() }
+    }
+
+    private func endSession() async {
         guard let session else { return }
         self.session = nil
         AORendererSetOutputEnabled(session.chain.renderer.pointer, false)

@@ -169,6 +169,21 @@ public final class AudioController {
         }
     }
 
+    /// Starts by itself once the other copy quits or switches its EQ off.
+    private func waitForOtherCopy() async throws {
+        while await !engine.claim() {
+            try Task.checkCancellation()
+            let message = "Another copy of Curvebar is using the EQ. Quit it, or switch its EQ off."
+            if status != .failed(message) {
+                log.error("Another copy is processing. Waiting for it.")
+                status = .failed(message)
+            }
+            try await Task.sleep(for: .seconds(2), tolerance: .milliseconds(500))
+        }
+        try Task.checkCancellation()
+        if status != .starting { status = .starting }
+    }
+
     /// Starts, stops or moves the engine so it matches the current device and its switch.
     private func reconcile(force: Bool = false) {
         var wanted: Target?
@@ -205,6 +220,7 @@ public final class AudioController {
         // A device that just appeared, Bluetooth above all, can refuse the first attempt.
         for attempt in 1...3 {
             do {
+                try await waitForOtherCopy()
                 let renderer = try await engine.start(
                     deviceUID: target.uid, settings: settings ?? EQSettings(), audible: captureWorks)
                 guard !Task.isCancelled else { return }
