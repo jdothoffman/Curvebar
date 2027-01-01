@@ -66,6 +66,8 @@ Decisions worth keeping:
   app is playing, the engine starts over the same way.
 - **The first start waits for a click.** Starting the engine is what brings up macOS's question, so the controller
   holds it until Continue is pressed. That also covers the Ora over USB, whose EQ starts switched on.
+- **Only one copy processes at a time.** Two copies, such as a TestFlight and an App Store one, would mute each other and
+  leave the Mac silent. A lock file decides, and the second copy says so and waits. Version 1.0.0 doesn't know the lock.
 - **EQ off means no tap at all**, so there is no added latency or CPU.
 - **No band of the audio unit is ever bypassed.** The unit glides to new values by itself, but bypassing one band makes
   them all click, at about -10 dB in an offline test. Unused and switched-off bands are peaks or shelves at 0 dB instead,
