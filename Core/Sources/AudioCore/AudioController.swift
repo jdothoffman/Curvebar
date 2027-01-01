@@ -38,6 +38,9 @@ public final class AudioController {
         didSet {
             guard let profile, let current, profile != oldValue, !isLoading else { return }
             store.setProfile(profile, for: current)
+            if !isRestoring, let oldValue, !profile.hasSameCurve(as: oldValue) {
+                histories[current.uid, default: EditHistory()].record(oldValue, merging: isAdjusting)
+            }
             if profile.settings != oldValue?.settings {
                 isBypassed = false
                 pushSettings()
@@ -48,6 +51,17 @@ public final class AudioController {
             }
         }
     }
+
+    /// Set while a handle or slider is being dragged, so the whole drag is undone in one step.
+    public var isAdjusting = false {
+        didSet {
+            guard !isAdjusting, oldValue, let current, let profile else { return }
+            histories[current.uid]?.endMerging(at: profile)
+        }
+    }
+
+    /// For each device UID, until the app quits.
+    private var histories: [String: EditHistory] = [:]
 
     /// Plays the original sound, as loud as the curve makes it, so the two can be compared. The engine keeps running, so
     /// switching is instant. Not saved. Any edit ends it, since an edit should be heard.
@@ -60,6 +74,7 @@ public final class AudioController {
     @ObservationIgnored private let engine = TapEngine()
     @ObservationIgnored private var volumeControl: VolumeControl?
     @ObservationIgnored private var isLoading = false
+    @ObservationIgnored private var isRestoring = false
     @ObservationIgnored private var target: Target?
     @ObservationIgnored private var work: Task<Void, Never>?
     /// Set once the tap has delivered sound, which proves permission, so later starts skip the wait. Cleared if
@@ -85,6 +100,25 @@ public final class AudioController {
             MainActor.assumeIsolated { self?.store.saveNow() }
         }
         devicesChanged()
+    }
+
+    public var canUndo: Bool { current.flatMap { histories[$0.uid] }?.undoSteps.isEmpty == false }
+
+    public var canRedo: Bool { current.flatMap { histories[$0.uid] }?.redoSteps.isEmpty == false }
+
+    public func undo() { restore { $0.undo(from: $1) } }
+
+    public func redo() { restore { $0.redo(from: $1) } }
+
+    private func restore(_ step: (inout EditHistory, DeviceProfile) -> DeviceProfile?) {
+        guard !isAdjusting, let current, let profile, var history = histories[current.uid],
+            var restored = step(&history, profile)
+        else { return }
+        histories[current.uid] = history
+        restored.isEnabled = profile.isEnabled
+        isRestoring = true
+        self.profile = restored
+        isRestoring = false
     }
 
     public func select(_ device: OutputDevice) {
@@ -146,6 +180,7 @@ public final class AudioController {
         devices = monitor.devices
         let device = devices.first { $0.uid == monitor.currentUID }
         if device?.uid != current?.uid {
+            isAdjusting = false
             isLoading = true
             profile = device.map(store.profile(for:))
             isBypassed = false

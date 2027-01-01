@@ -102,6 +102,8 @@ Decisions worth keeping:
       `-profileFolder` with a new name shows it again
 - [x] A/B button (⌘B): click to switch between the curve and the original sound, hold to switch only while pressed.
       Not saved, and any edit switches back to the curve
+- [~] Undo and redo (⌘Z, ⇧⌘Z) for bands, gain, balance, loudness, presets and the subwoofer switch. A drag is one step.
+      Each output has its own history, kept until the app quits
 - [x] The original plays as loud as the curve: within 0.1 dB on K-weighted pink noise for every built-in preset
 - [x] No click when changing presets, or when switching a band on or off, adding or deleting one
 - [~] Dragging, typing, presets and VoiceOver, by hand
