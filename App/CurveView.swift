@@ -6,6 +6,8 @@ struct CurveView: View {
     let controller: AudioController
     @Binding var profile: DeviceProfile
     @Binding var selection: EQBand.ID?
+    /// Goes back to false even if the drag is interrupted.
+    @GestureState private var isDragging = false
 
     private static let dbRange = 18.0
     private static let gridFrequencies: [Double] = [20, 50, 100, 200, 500, 1_000, 2_000, 5_000, 10_000, 20_000]
@@ -40,6 +42,7 @@ struct CurveView: View {
             .coordinateSpace(.named("curve"))
         }
         .opacity(profile.isEnabled ? 1 : 0.5)
+        .onChange(of: isDragging) { if !isDragging { controller.isAdjusting = false } }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Equalizer curve")
     }
@@ -114,11 +117,14 @@ struct CurveView: View {
             .contentShape(Circle().inset(by: -6))
             .position(x: x(band.frequency, size), y: y(band.kind.hasGain ? band.gain : 0, size))
             .gesture(
-                DragGesture(minimumDistance: 0, coordinateSpace: .named("curve")).onChanged { drag in
+                DragGesture(minimumDistance: 0, coordinateSpace: .named("curve"))
+                .updating($isDragging) { _, isDragging, _ in isDragging = true }
+                .onChanged { drag in
                     selection = band.id
                     guard hypot(drag.translation.width, drag.translation.height) > 2,
                         let i = profile.bands.firstIndex(where: { $0.id == band.id })
                     else { return }
+                    controller.isAdjusting = true
                     profile.bands[i].frequency = frequency(drag.location.x, size)
                     if band.kind.hasGain { profile.bands[i].gain = gain(drag.location.y, size) }
                 })

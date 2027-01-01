@@ -109,15 +109,19 @@ struct EditorView: View {
         .padding(20)
         .navigationTitle("Curvebar")
         .onChange(of: device.uid, initial: true) { selectedBand = profile.wrappedValue.bands.first?.id }
+        // A preset, or undoing one, replaces the bands.
+        .onChange(of: profile.wrappedValue.bands.map(\.id)) { _, ids in
+            if let selectedBand, !ids.contains(selectedBand) { self.selectedBand = ids.first }
+        }
     }
 
     private func levels(_ profile: Binding<DeviceProfile>) -> some View {
         HStack(spacing: 24) {
-            LevelSlider("Gain", value: profile.gain, in: EQSettings.gainRange, text: decibels(profile.wrappedValue.gain))
+            LevelSlider("Gain", value: profile.gain, in: EQSettings.gainRange, text: decibels(profile.wrappedValue.gain), isAdjusting: $controller.isAdjusting)
                 .help("Adjusts the level going into the EQ. Above 0 dB it adds volume beyond 100%; a limiter prevents clipping")
-            LevelSlider("Loudness", value: profile.loudness, in: 0...1, text: profile.wrappedValue.loudness.formatted(.percent.precision(.fractionLength(0))))
+            LevelSlider("Loudness", value: profile.loudness, in: 0...1, text: profile.wrappedValue.loudness.formatted(.percent.precision(.fractionLength(0))), isAdjusting: $controller.isAdjusting)
                 .help("Lifts bass and treble for quiet listening")
-            LevelSlider("Balance", value: profile.balance, in: -1...1, text: balanceText(profile.wrappedValue.balance))
+            LevelSlider("Balance", value: profile.balance, in: -1...1, text: balanceText(profile.wrappedValue.balance), isAdjusting: $controller.isAdjusting)
         }
     }
 
@@ -177,12 +181,14 @@ private struct LevelSlider: View {
     @Binding var value: Double
     let range: ClosedRange<Double>
     let text: String
+    @Binding var isAdjusting: Bool
 
-    init(_ title: String, value: Binding<Double>, in range: ClosedRange<Double>, text: String) {
+    init(_ title: String, value: Binding<Double>, in range: ClosedRange<Double>, text: String, isAdjusting: Binding<Bool>) {
         self.title = title
         _value = value
         self.range = range
         self.text = text
+        _isAdjusting = isAdjusting
     }
 
     var body: some View {
@@ -194,7 +200,7 @@ private struct LevelSlider: View {
             }
             .font(.callout)
             // Snaps to the middle or the end, where these controls do nothing.
-            Slider(value: Binding(get: { value }, set: { value = abs($0) < (range.upperBound - range.lowerBound) / 60 ? 0 : $0 }), in: range)
+            Slider(value: Binding(get: { value }, set: { value = abs($0) < (range.upperBound - range.lowerBound) / 60 ? 0 : $0 }), in: range) { isAdjusting = $0 }
                 .accessibilityLabel(title)
                 .accessibilityValue(text)
         }

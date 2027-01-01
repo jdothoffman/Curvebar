@@ -1,11 +1,13 @@
 import AppKit
 import AudioCore
+import Observation
 import SwiftUI
 
 @main
 struct CurvebarApp: App {
     @State private var controller = AudioController(directory: Self.dataDirectory)
     @State private var loginItem = LoginItem()
+    @State private var typing = TypingMonitor()
     @AppStorage(PlayerView.isShownKey) private var showsPlayer = false
 
     var body: some Scene {
@@ -33,6 +35,7 @@ struct CurvebarApp: App {
         .defaultSize(width: 1000, height: 620)
         .commands {
             CommandGroup(after: .appInfo) { LoginItemToggle(loginItem: loginItem) }
+            CommandGroup(replacing: .undoRedo) { UndoCommands(controller: controller, typing: typing) }
             CommandGroup(before: .sidebar) {
                 CompareCommand(controller: controller)
                 Button(showsPlayer ? "Hide Now Playing" : "Show Now Playing") { showsPlayer.toggle() }
@@ -63,6 +66,44 @@ struct CurvebarApp: App {
     private static var dataDirectory: URL {
         let folder = UserDefaults.standard.string(forKey: "profileFolder") ?? "Curvebar"
         return .applicationSupportDirectory.appending(path: folder, directoryHint: .isDirectory)
+    }
+}
+
+/// Undo and redo for the curve, or for the text while something is being typed.
+private struct UndoCommands: View {
+    let controller: AudioController
+    let typing: TypingMonitor
+
+    var body: some View {
+        Button("Undo") {
+            if let text = typing.undoManager { text.undo() } else { controller.undo() }
+        }
+        .keyboardShortcut("z")
+        .disabled(!controller.canUndo && !typing.isActive)
+        Button("Redo") {
+            if let text = typing.undoManager { text.redo() } else { controller.redo() }
+        }
+        .keyboardShortcut("z", modifiers: [.command, .shift])
+        .disabled(!controller.canRedo && !typing.isActive)
+    }
+}
+
+/// Knows whether text in a field has been changed and not yet entered.
+@MainActor @Observable
+private final class TypingMonitor {
+    private(set) var isActive = false
+
+    /// The text's own undo, while there is something typed.
+    var undoManager: UndoManager? {
+        isActive ? (NSApp.keyWindow?.firstResponder as? NSTextView)?.undoManager : nil
+    }
+
+    init() {
+        for (name, isActive) in [(NSControl.textDidBeginEditingNotification, true), (NSControl.textDidEndEditingNotification, false)] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.isActive = isActive }
+            }
+        }
     }
 }
 
